@@ -4,3 +4,4 @@ export * from './auth.schema';
 export * from './profile.schema';
 export * from './exercises.schema';
 export * from './routines.schema';
+export * from './workouts.schema';

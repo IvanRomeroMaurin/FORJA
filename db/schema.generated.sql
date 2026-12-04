@@ -85,6 +85,25 @@ CREATE TABLE public.exercises (
 
 
 --
+-- Name: personal_records; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.personal_records (
+    id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    exercise_id uuid NOT NULL,
+    record_type character varying(24) NOT NULL,
+    value numeric(7,2) NOT NULL,
+    workout_set_id uuid NOT NULL,
+    workout_session_id uuid NOT NULL,
+    achieved_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_personal_records_type CHECK (((record_type)::text = ANY ((ARRAY['MAX_WEIGHT'::character varying, 'MAX_ESTIMATED_1RM'::character varying])::text[]))),
+    CONSTRAINT chk_personal_records_value_positive CHECK ((value > (0)::numeric))
+);
+
+
+--
 -- Name: refresh_tokens; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -217,6 +236,71 @@ CREATE TABLE public.users (
 
 
 --
+-- Name: workout_session_exercises; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.workout_session_exercises (
+    id uuid NOT NULL,
+    workout_session_id uuid NOT NULL,
+    exercise_id uuid NOT NULL,
+    order_index smallint NOT NULL,
+    rest_seconds smallint DEFAULT 90 NOT NULL,
+    notes text,
+    CONSTRAINT chk_workout_session_exercises_order_non_negative CHECK ((order_index >= 0)),
+    CONSTRAINT chk_workout_session_exercises_rest_seconds CHECK (((rest_seconds >= 15) AND (rest_seconds <= 600)))
+);
+
+
+--
+-- Name: workout_sessions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.workout_sessions (
+    id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    routine_id uuid,
+    routine_day_id uuid,
+    title character varying(120) NOT NULL,
+    started_at timestamp with time zone NOT NULL,
+    finished_at timestamp with time zone NOT NULL,
+    duration_minutes integer NOT NULL,
+    rpe smallint,
+    body_weight_kg_snapshot numeric(5,2),
+    total_effective_volume_kg numeric(10,2) DEFAULT '0'::numeric NOT NULL,
+    estimated_calories_kcal integer DEFAULT 0 NOT NULL,
+    notes text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_workout_sessions_calories_non_negative CHECK ((estimated_calories_kcal >= 0)),
+    CONSTRAINT chk_workout_sessions_duration_non_negative CHECK ((duration_minutes >= 0)),
+    CONSTRAINT chk_workout_sessions_rpe_range CHECK (((rpe IS NULL) OR ((rpe >= 1) AND (rpe <= 10)))),
+    CONSTRAINT chk_workout_sessions_time_range CHECK ((finished_at >= started_at)),
+    CONSTRAINT chk_workout_sessions_title_non_empty CHECK ((char_length(btrim((title)::text)) >= 1)),
+    CONSTRAINT chk_workout_sessions_volume_non_negative CHECK ((total_effective_volume_kg >= (0)::numeric))
+);
+
+
+--
+-- Name: workout_sets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.workout_sets (
+    id uuid NOT NULL,
+    workout_session_exercise_id uuid NOT NULL,
+    set_number smallint NOT NULL,
+    set_type character varying(20) NOT NULL,
+    weight_kg numeric(6,2) NOT NULL,
+    reps smallint NOT NULL,
+    completed boolean DEFAULT true NOT NULL,
+    completed_at timestamp with time zone,
+    CONSTRAINT chk_workout_sets_reps_range CHECK (((reps >= 1) AND (reps <= 200))),
+    CONSTRAINT chk_workout_sets_set_number_positive CHECK ((set_number >= 1)),
+    CONSTRAINT chk_workout_sets_type CHECK (((set_type)::text = ANY ((ARRAY['CALENTAMIENTO'::character varying, 'EFECTIVA'::character varying, 'DROPSET'::character varying, 'FALLO'::character varying])::text[]))),
+    CONSTRAINT chk_workout_sets_weight_range CHECK (((weight_kg >= (0)::numeric) AND (weight_kg <= (1000)::numeric)))
+);
+
+
+--
 -- Name: body_weight_logs body_weight_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -246,6 +330,14 @@ ALTER TABLE ONLY public.exercises
 
 ALTER TABLE ONLY public.exercises
     ADD CONSTRAINT exercises_slug_unique UNIQUE (slug);
+
+
+--
+-- Name: personal_records personal_records_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.personal_records
+    ADD CONSTRAINT personal_records_pkey PRIMARY KEY (id);
 
 
 --
@@ -329,6 +421,30 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: workout_session_exercises workout_session_exercises_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workout_session_exercises
+    ADD CONSTRAINT workout_session_exercises_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: workout_sessions workout_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workout_sessions
+    ADD CONSTRAINT workout_sessions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: workout_sets workout_sets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workout_sets
+    ADD CONSTRAINT workout_sets_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: body_weight_logs_user_recorded_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -361,6 +477,20 @@ CREATE INDEX exercises_type_equipment_idx ON public.exercises USING btree (exerc
 --
 
 CREATE INDEX exercises_user_id_idx ON public.exercises USING btree (user_id);
+
+
+--
+-- Name: personal_records_user_exercise_type_uidx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX personal_records_user_exercise_type_uidx ON public.personal_records USING btree (user_id, exercise_id, record_type);
+
+
+--
+-- Name: personal_records_user_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX personal_records_user_id_idx ON public.personal_records USING btree (user_id);
 
 
 --
@@ -420,6 +550,34 @@ CREATE INDEX routines_user_id_idx ON public.routines USING btree (user_id);
 
 
 --
+-- Name: workout_session_exercises_exercise_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX workout_session_exercises_exercise_id_idx ON public.workout_session_exercises USING btree (exercise_id);
+
+
+--
+-- Name: workout_session_exercises_session_order_uidx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX workout_session_exercises_session_order_uidx ON public.workout_session_exercises USING btree (workout_session_id, order_index);
+
+
+--
+-- Name: workout_sessions_user_finished_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX workout_sessions_user_finished_idx ON public.workout_sessions USING btree (user_id, finished_at);
+
+
+--
+-- Name: workout_sets_exercise_set_number_uidx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX workout_sets_exercise_set_number_uidx ON public.workout_sets USING btree (workout_session_exercise_id, set_number);
+
+
+--
 -- Name: body_weight_logs body_weight_logs_user_id_users_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -441,6 +599,38 @@ ALTER TABLE ONLY public.exercise_secondary_muscles
 
 ALTER TABLE ONLY public.exercises
     ADD CONSTRAINT exercises_user_id_users_id_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: personal_records personal_records_exercise_id_exercises_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.personal_records
+    ADD CONSTRAINT personal_records_exercise_id_exercises_id_fk FOREIGN KEY (exercise_id) REFERENCES public.exercises(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: personal_records personal_records_user_id_users_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.personal_records
+    ADD CONSTRAINT personal_records_user_id_users_id_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: personal_records personal_records_workout_session_id_workout_sessions_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.personal_records
+    ADD CONSTRAINT personal_records_workout_session_id_workout_sessions_id_fk FOREIGN KEY (workout_session_id) REFERENCES public.workout_sessions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: personal_records personal_records_workout_set_id_workout_sets_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.personal_records
+    ADD CONSTRAINT personal_records_workout_set_id_workout_sets_id_fk FOREIGN KEY (workout_set_id) REFERENCES public.workout_sets(id) ON DELETE CASCADE;
 
 
 --
@@ -505,6 +695,54 @@ ALTER TABLE ONLY public.user_preferences
 
 ALTER TABLE ONLY public.user_profiles
     ADD CONSTRAINT user_profiles_user_id_users_id_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: workout_session_exercises workout_session_exercises_exercise_id_exercises_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workout_session_exercises
+    ADD CONSTRAINT workout_session_exercises_exercise_id_exercises_id_fk FOREIGN KEY (exercise_id) REFERENCES public.exercises(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: workout_session_exercises workout_session_exercises_workout_session_id_workout_sessions_i; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workout_session_exercises
+    ADD CONSTRAINT workout_session_exercises_workout_session_id_workout_sessions_i FOREIGN KEY (workout_session_id) REFERENCES public.workout_sessions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: workout_sessions workout_sessions_routine_day_id_routine_days_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workout_sessions
+    ADD CONSTRAINT workout_sessions_routine_day_id_routine_days_id_fk FOREIGN KEY (routine_day_id) REFERENCES public.routine_days(id) ON DELETE SET NULL;
+
+
+--
+-- Name: workout_sessions workout_sessions_routine_id_routines_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workout_sessions
+    ADD CONSTRAINT workout_sessions_routine_id_routines_id_fk FOREIGN KEY (routine_id) REFERENCES public.routines(id) ON DELETE SET NULL;
+
+
+--
+-- Name: workout_sessions workout_sessions_user_id_users_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workout_sessions
+    ADD CONSTRAINT workout_sessions_user_id_users_id_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: workout_sets workout_sets_workout_session_exercise_id_workout_session_exerci; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workout_sets
+    ADD CONSTRAINT workout_sets_workout_session_exercise_id_workout_session_exerci FOREIGN KEY (workout_session_exercise_id) REFERENCES public.workout_session_exercises(id) ON DELETE CASCADE;
 
 
 --
