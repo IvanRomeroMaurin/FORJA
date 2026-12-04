@@ -29,6 +29,13 @@
       "when": 1796407483001,
       "tag": "0003_module4_workouts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796410313321,
+      "tag": "0004_module5_activity",
+      "breakpoints": true
     }
   ]
 }

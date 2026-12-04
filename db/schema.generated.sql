@@ -50,6 +50,71 @@ CREATE TABLE public.body_weight_logs (
 
 
 --
+-- Name: cardio_intervals; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.cardio_intervals (
+    id uuid NOT NULL,
+    cardio_session_id uuid NOT NULL,
+    order_index smallint NOT NULL,
+    kind character varying(8) NOT NULL,
+    duration_seconds integer NOT NULL,
+    distance_meters integer,
+    CONSTRAINT chk_cardio_intervals_distance_non_negative CHECK (((distance_meters IS NULL) OR (distance_meters >= 0))),
+    CONSTRAINT chk_cardio_intervals_duration_positive CHECK ((duration_seconds >= 1)),
+    CONSTRAINT chk_cardio_intervals_kind CHECK (((kind)::text = ANY ((ARRAY['EFFORT'::character varying, 'REST'::character varying])::text[]))),
+    CONSTRAINT chk_cardio_intervals_order_non_negative CHECK ((order_index >= 0))
+);
+
+
+--
+-- Name: cardio_sessions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.cardio_sessions (
+    id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    discipline character varying(16) NOT NULL,
+    mode character varying(8) NOT NULL,
+    started_at timestamp with time zone NOT NULL,
+    duration_seconds integer NOT NULL,
+    distance_km numeric(6,2),
+    rpe smallint,
+    body_weight_kg_snapshot numeric(5,2),
+    estimated_calories_kcal integer DEFAULT 0 NOT NULL,
+    notes text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_cardio_sessions_calories_non_negative CHECK ((estimated_calories_kcal >= 0)),
+    CONSTRAINT chk_cardio_sessions_discipline CHECK (((discipline)::text = ANY ((ARRAY['CAMINATA'::character varying, 'TROTE'::character varying, 'SPRINT'::character varying, 'CICLISMO'::character varying, 'NATACION'::character varying])::text[]))),
+    CONSTRAINT chk_cardio_sessions_distance_range CHECK (((distance_km IS NULL) OR ((distance_km >= (0)::numeric) AND (distance_km <= (500)::numeric)))),
+    CONSTRAINT chk_cardio_sessions_duration_range CHECK (((duration_seconds >= 1) AND (duration_seconds <= 86400))),
+    CONSTRAINT chk_cardio_sessions_mode CHECK (((mode)::text = ANY ((ARRAY['LIVE'::character varying, 'MANUAL'::character varying])::text[]))),
+    CONSTRAINT chk_cardio_sessions_rpe_range CHECK (((rpe IS NULL) OR ((rpe >= 1) AND (rpe <= 10))))
+);
+
+
+--
+-- Name: daily_step_logs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.daily_step_logs (
+    id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    date date NOT NULL,
+    steps integer NOT NULL,
+    source character varying(16) NOT NULL,
+    distance_km numeric(7,2) DEFAULT '0'::numeric NOT NULL,
+    estimated_calories_kcal integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_daily_step_logs_calories_non_negative CHECK ((estimated_calories_kcal >= 0)),
+    CONSTRAINT chk_daily_step_logs_source CHECK (((source)::text = ANY ((ARRAY['MANUAL'::character varying, 'HEALTH_CONNECT'::character varying])::text[]))),
+    CONSTRAINT chk_daily_step_logs_steps_range CHECK (((steps >= 0) AND (steps <= 200000)))
+);
+
+
+--
 -- Name: exercise_secondary_muscles; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -309,6 +374,30 @@ ALTER TABLE ONLY public.body_weight_logs
 
 
 --
+-- Name: cardio_intervals cardio_intervals_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cardio_intervals
+    ADD CONSTRAINT cardio_intervals_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: cardio_sessions cardio_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cardio_sessions
+    ADD CONSTRAINT cardio_sessions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: daily_step_logs daily_step_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.daily_step_logs
+    ADD CONSTRAINT daily_step_logs_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: exercise_secondary_muscles exercise_secondary_muscles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -452,6 +541,27 @@ CREATE INDEX body_weight_logs_user_recorded_idx ON public.body_weight_logs USING
 
 
 --
+-- Name: cardio_intervals_session_order_uidx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX cardio_intervals_session_order_uidx ON public.cardio_intervals USING btree (cardio_session_id, order_index);
+
+
+--
+-- Name: cardio_sessions_user_started_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX cardio_sessions_user_started_idx ON public.cardio_sessions USING btree (user_id, started_at);
+
+
+--
+-- Name: daily_step_logs_user_date_uidx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX daily_step_logs_user_date_uidx ON public.daily_step_logs USING btree (user_id, date);
+
+
+--
 -- Name: exercise_secondary_muscles_group_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -583,6 +693,30 @@ CREATE UNIQUE INDEX workout_sets_exercise_set_number_uidx ON public.workout_sets
 
 ALTER TABLE ONLY public.body_weight_logs
     ADD CONSTRAINT body_weight_logs_user_id_users_id_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: cardio_intervals cardio_intervals_cardio_session_id_cardio_sessions_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cardio_intervals
+    ADD CONSTRAINT cardio_intervals_cardio_session_id_cardio_sessions_id_fk FOREIGN KEY (cardio_session_id) REFERENCES public.cardio_sessions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: cardio_sessions cardio_sessions_user_id_users_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cardio_sessions
+    ADD CONSTRAINT cardio_sessions_user_id_users_id_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: daily_step_logs daily_step_logs_user_id_users_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.daily_step_logs
+    ADD CONSTRAINT daily_step_logs_user_id_users_id_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
