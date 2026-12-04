@@ -389,5 +389,14 @@ export function useRoutineDetailController(routineId: string) {
     cloneTemplate,
     activate,
     confirmArchive,
+    startDayWorkout: (dayId: string) => {
+      if (!routine) {
+        return;
+      }
+      router.push({
+        pathname: '/workout/live',
+        params: { routineId: routine.id, routineDayId: dayId },
+      });
+    },
   };
 }

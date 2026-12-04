@@ -62,6 +62,7 @@ export function RoutineDetailScreen({ routineId }: RoutineDetailScreenProps) {
     cloneTemplate,
     activate,
     confirmArchive,
+    startDayWorkout,
   } = useRoutineDetailController(routineId);
 
   if (loading) {
@@ -348,6 +349,13 @@ export function RoutineDetailScreen({ routineId }: RoutineDetailScreenProps) {
                   label="Agregar ejercicio al día"
                   onPress={() => setPickerOpen(true)}
                   variant="secondary"
+                />
+              </View>
+            ) : !routine.isTemplate ? (
+              <View className="px-4 pt-5">
+                <PrimaryButton
+                  label="Entrenar este día"
+                  onPress={() => startDayWorkout(currentDay.id)}
                 />
               </View>
             ) : null}

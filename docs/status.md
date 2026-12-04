@@ -6,20 +6,20 @@
 
 ## Resumen por área
 
-| Área                                                     | Estado | Notas                                                                                                                                                              |
-| :------------------------------------------------------- | :----: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Monorepo, ESLint boundaries, Prettier y CI               |   ✅   | `pnpm@9.15.0` + Turborepo + `eslint-plugin-boundaries` + GitHub Actions                                                                                            |
-| Documentación, ADRs (`0001`–`0012`) y Skills             |   ✅   | `AGENTS.md`, `CLAUDE.md`, `docs/*`, 12 ADRs y 9 skills en `.claude/skills/` (`skills-lock.json`)                                                                   |
-| Dominio compartido (`@forja/domain`)                     |   ✅   | Enums, `kg/lb`, `km/mi`, `generateUuidV7`, biometría, 1RM, volumen efectivo, metabólicas, PRs, 64 ejercicios, 3 plantillas de rutinas y contratos M1–M3            |
-| Backend API (`@forja/api`) — Monolito Modular            |   🟡   | Base + `modules/health`, `modules/auth`, `modules/profile`, `modules/exercises` y `modules/routines` (rutina activa única + plantillas clonables + contratos)      |
-| Base de datos local (`docker-compose` + `scripts/db.sh`) |   ✅   | `forja-postgres` (PG 16) levantado, migraciones `0000`–`0002` (10 tablas) aplicadas, seed (64 ejercicios + 3 plantillas) y `db/schema.generated.sql` al día        |
-| App Mobile (`@forja/mobile`)                             |   🟡   | Expo SDK 58, `app → features → shared`, SQLite `0000`–`0001` + `sync_queue`, UI atlética dark + esmeralda (`#10B981`), tabs inferiores y editor offline de rutinas |
-| Módulo 1 — Auth y Perfil Biométrico                      |   ✅   | `@forja/domain` + `apps/api` (E2E en PG 16) + `apps/mobile` (verificado en Android real con Expo Go SDK 58; rediseñado en UI dark esmeralda)                       |
-| Módulo 2 — Biblioteca de Ejercicios                      |   ✅   | Catálogo de 64 ejercicios + PG `0001`/seed + API E2E + SQLite offline + búsqueda, `BottomSheet` de filtros/detalle y creación custom en mobile                     |
-| Módulo 3 — Gestión de Rutinas                            |   ✅   | 3 plantillas + PG `0002`/seed + API E2E + SQLite `0001` offline + pantalla `RoutineDetailScreen` con días, ejercicios resueltos y editor offline completo          |
-| Módulo 4 — Ejecución en Vivo (Modo Gym)                  |   ⬜   | Pendiente                                                                                                                                                          |
-| Módulo 5 — Actividad Diaria y Cardio                     |   ⬜   | Pendiente                                                                                                                                                          |
-| Módulo 6 — Dashboard, Historial y Progreso               |   ⬜   | Pendiente                                                                                                                                                          |
+| Área                                                     | Estado | Notas                                                                                                                                                            |
+| :------------------------------------------------------- | :----: | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monorepo, ESLint boundaries, Prettier y CI               |   ✅   | `pnpm@9.15.0` + Turborepo + `eslint-plugin-boundaries` + GitHub Actions                                                                                          |
+| Documentación, ADRs (`0001`–`0012`) y Skills             |   ✅   | `AGENTS.md`, `CLAUDE.md`, `docs/*`, 12 ADRs y 9 skills en `.claude/skills/` (`skills-lock.json`)                                                                 |
+| Dominio compartido (`@forja/domain`)                     |   ✅   | Enums, `kg/lb`, `km/mi`, `generateUuidV7`, biometría, 1RM, volumen efectivo, metabólicas, PRs, 64 ejercicios, 3 plantillas de rutinas y contratos M1–M4          |
+| Backend API (`@forja/api`) — Monolito Modular            |   🟡   | Base + `health`, `auth`, `profile`, `exercises`, `routines` y `workouts` (sesiones idempotentes, calorías por RPE, recálculo de PRs en create/edit/delete)       |
+| Base de datos local (`docker-compose` + `scripts/db.sh`) |   ✅   | `forja-postgres` (PG 16) levantado, migraciones `0000`–`0003` (14 tablas) aplicadas, seed (64 ejercicios + 3 plantillas) y `db/schema.generated.sql` al día      |
+| App Mobile (`@forja/mobile`)                             |   🟡   | Expo SDK 58, `app → features → shared`, SQLite `0000`–`0002` + `sync_queue`, UI atlética dark + esmeralda (`#10B981`), tabs, editor de rutinas y Modo Gym vivo   |
+| Módulo 1 — Auth y Perfil Biométrico                      |   ✅   | `@forja/domain` + `apps/api` (E2E en PG 16) + `apps/mobile` (verificado en Android real con Expo Go SDK 58; rediseñado en UI dark esmeralda)                     |
+| Módulo 2 — Biblioteca de Ejercicios                      |   ✅   | Catálogo de 64 ejercicios + PG `0001`/seed + API E2E + SQLite offline + búsqueda, `BottomSheet` de filtros/detalle y creación custom en mobile                   |
+| Módulo 3 — Gestión de Rutinas                            |   ✅   | 3 plantillas + PG `0002`/seed + API E2E + SQLite `0001` offline + pantalla `RoutineDetailScreen` con días, ejercicios resueltos y editor offline completo        |
+| Módulo 4 — Ejecución en Vivo (Modo Gym)                  |   🟡   | `@forja/domain` + PG `0003` + API E2E (15 aserciones) + SQLite `0002` + `LiveWorkoutScreen`/`WorkoutDetailScreen` offline; pendiente prueba física en modo avión |
+| Módulo 5 — Actividad Diaria y Cardio                     |   ⬜   | Pendiente                                                                                                                                                        |
+| Módulo 6 — Dashboard, Historial y Progreso               |   ⬜   | Pendiente                                                                                                                                                        |
 
 Leyenda: ✅ Completo y verificado · 🟡 En progreso / base lista · ⬜ Pendiente
 
@@ -72,51 +72,55 @@ Leyenda: ✅ Completo y verificado · 🟡 En progreso / base lista · ⬜ Pendi
 
 - Estructura modular en `apps/api/src/modules/<modulo>/{domain,application,infrastructure,presentation}` siguiendo el patrón de Monolito Modular.
 - Infraestructura base: `src/database/` (`DatabaseModule`, `DatabaseService`, `DrizzleUnitOfWork`, `migrate.ts`, `schema/index.ts`), `src/common/auth/` (`JwtAuthGuard`, `@CurrentUser()`), `src/common/contracts/` (`unit-of-work`, `user-preferences-initializer`, `user-profile-reader`), `DomainExceptionFilter` con todas las excepciones de `auth` y `profile` mapeadas en `DOMAIN_ERROR_HTTP_MAP`, y `ZodValidationPipe`.
-- Esquema PostgreSQL: Módulo 1 (`auth.schema.ts`, `profile.schema.ts`, migración `0000`), Módulo 2 (`exercises.schema.ts`, migración `0001`) y Módulo 3 (`routines.schema.ts`: `routines` con índice único parcial de rutina activa única por usuario, `routine_days`, `routine_day_exercises`, migración `0002`), seed idempotente `db:seed` (64 ejercicios + 3 plantillas) y snapshot `db/schema.generated.sql`.
+- Esquema PostgreSQL: Módulo 1 (`auth.schema.ts`, `profile.schema.ts`, migración `0000`), Módulo 2 (`exercises.schema.ts`, migración `0001`), Módulo 3 (`routines.schema.ts`, migración `0002`) y Módulo 4 (`workouts.schema.ts`: `workout_sessions`, `workout_session_exercises`, `workout_sets`, `personal_records`, migración `0003`), seed idempotente `db:seed` (64 ejercicios + 3 plantillas) y snapshot `db/schema.generated.sql`.
 - Módulos implementados:
   - `src/modules/health/` (`/api/v1/health/live`, `/api/v1/health`).
   - `src/modules/auth/` (`/api/v1/auth/register`, `login`, `refresh`, `logout`, `me`): hashing `argon2id`, JWT access (15 min) + refresh token opaco hasheado con HMAC-SHA256 rotativo (30 días) y revocación por familia ante detección de reuso.
   - `src/modules/profile/` (`/api/v1/profile`, `onboarding`, `weights`, `weights/:id`, `preferences`): onboarding biométrico atómico (`IUnitOfWork`), historial de peso idempotente por UUID y preferencias con defaults.
   - `src/modules/exercises/` (`/api/v1/exercises`, `:id`, `:id/archive`): catálogo global + custom idempotente por UUID, filtros compartidos, soft-delete dedicado y contrato `EXERCISE_LOOKUP_CONTRACT`.
   - `src/modules/routines/` (`/api/v1/routines`, `:id`, `:id/clone`, `:id/activate`, `:id/archive`): rutinas propias + plantillas clonables, validación cross-módulo vía `EXERCISE_LOOKUP_CONTRACT`, activación atómica en `IUnitOfWork` y contrato `ROUTINE_READER_CONTRACT`.
+  - `src/modules/workouts/` (`/api/v1/workouts`, `personal-records`, `exercises/:exerciseId/last-performance`, `:id`): guardado idempotente offline-first, cálculo de volumen efectivo excluyendo `CALENTAMIENTO`, calorías por RPE con snapshot de peso corporal, detección y recálculo transaccional de PRs (`MAX_WEIGHT` y `MAX_ESTIMATED_1RM`) en alta, edición y borrado.
 
 **Cómo se verificó:**
 
-- `pnpm run test` ejecutó 21 suites / 60 tests verdes (dominio, aplicación y mobile).
+- `pnpm run test` ejecutó 23 suites / 66 tests verdes (dominio, aplicación y mobile).
 - `pnpm run lint` (0 errores/warnings), `pnpm run format:check`, `pnpm run typecheck` (4/4) y `pnpm run build` (3/3).
 - `./scripts/db.sh migrate`, `./scripts/db.sh validate` (`drizzle-kit check` → `Everything's fine`), `./scripts/db.sh dump` y `pnpm --filter @forja/api db:seed` (2 corridas idempotentes).
-- Verificación real E2E levantando `node apps/api/dist/main.js` contra PostgreSQL 16 (`forja_app`):
+- Verificación real E2E contra PostgreSQL 16 (`forja_app`):
   - Módulo 1: 16 aserciones HTTP verdes.
   - Módulo 2: 9 aserciones HTTP verdes.
-  - Módulo 3: 10 aserciones HTTP verdes (3 plantillas seeded, `403` al editar plantilla, clonación con activación, `422` ante ejercicio inexistente, creación custom desactivando previa, edición de días/ejercicios, reactivación y archivado).
+  - Módulo 3: 10 aserciones HTTP verdes.
+  - Módulo 4: 15 aserciones HTTP verdes (exclusión de `CALENTAMIENTO` en volumen y PRs, calorías por RPE, idempotencia por UUID, `last-performance`, recálculo de PR en `PATCH` y rollback de PR en `DELETE`, `422` ante ejercicio inexistente, `404` ante sesión inexistente).
 
 **Pendiente / no verificado:**
 
-- Módulos 4–6 en `apps/api` y tests automatizados de integración en `tests/integration/`.
+- Módulos 5–6 en `apps/api` y tests automatizados de integración en `tests/integration/`.
 
 ### App Mobile (`apps/mobile`)
 
 - Actualizada a **Expo SDK 58** (`expo@~58.1.1`, `expo-router@~58.0.34`, `@expo/metro-runtime@~58.0.18`, `lucide-react-native`, `react-native-svg`) para correr en Android físico con Expo Go SDK 58.
 - Arquitectura `app → features → shared` verificada en `error` por `eslint-plugin-boundaries` ([ADR-0012](./decisions/0012-arquitectura-mobile-app-features-shared.md)).
 - Sistema visual atlético en `src/shared/ui/` y `tailwind.config.js`: paleta neutra oscura (`#0F0F10` / `#171719` / `#262629`, sin grises azulados `slate-*`), acento esmeralda único (`#10B981`), superficies continuas separadas por bordes de 1 px, `tabular-nums`, íconos Lucide (`strokeWidth={1.75}`) y primitivas (`tokens.ts`, `PrimaryButton`, `TextField`, `SegmentedControl`, `UnderlineTabs`, `StatStrip`, `StatusText`, `BottomSheet`, `ScreenHeader`, `ListRow`).
-- Infraestructura en `src/shared/`: cliente HTTP autenticado con refresh automático single-flight (`client.ts` + `authenticated-client.ts`), `authTokenStorage` (`expo-secure-store`), esquema SQLite + migraciones embebibles `0000`–`0001` (`sync_queue`, `exercises`, `exercise_secondary_muscles`, `routines`, `routine_days`, `routine_day_exercises`), `sync-engine.ts`, `useLocalMigrations`, `query-client.ts` y `eas.json`.
+- Infraestructura en `src/shared/`: cliente HTTP autenticado con refresh automático single-flight (`client.ts` + `authenticated-client.ts`), `authTokenStorage` (`expo-secure-store`), esquema SQLite + migraciones embebibles `0000`–`0002` (`sync_queue`, `exercises`, `exercise_secondary_muscles`, `routines`, `routine_days`, `routine_day_exercises`, `workout_sessions`, `workout_session_exercises`, `workout_sets`, `personal_records`), `sync-engine.ts`, `useLocalMigrations`, `query-client.ts` y `eas.json`.
 - Features implementadas:
   - `src/features/auth/` (`AuthScreen` con tabs Login/Registro, `useAuthController`, `useAuthBootstrap`, `useAuthStore`, `auth.remote.ts`, `auth.session.ts`).
   - `src/features/profile/` (`OnboardingScreen` con fecha Día/Mes/Año + `SegmentedControl`, `ProfileScreen` con `StatStrip` Peso/TMB/TDEE, registro rápido de peso, unidades, steppers de metas y cierre de sesión con confirmación, `useOnboardingController`, `useProfileController`, `profile.remote.ts`).
   - `src/features/exercises/` (`ExercisesScreen` con buscador, `BottomSheet` de filtros, detalle con notas de ejecución/archivo y creación custom, `useExercisesController`, `exercises.local.ts`, `exercises.remote.ts`).
-  - `src/features/routines/` (`RoutinesScreen` con `UnderlineTabs` Mis rutinas / Plantillas + `BottomSheet` de creación; `RoutineDetailScreen` y `useRoutineDetailController` con tabs de días, resolución de nombres de ejercicios desde SQLite, editor offline completo de series/reps/descanso/orden/días y selector de ejercicios, clonación, activación y archivo; `routines.local.ts`, `routines.remote.ts`).
-  - `src/features/home/` (`HomeScreen` y `useHomeController` — tab `Hoy` con fecha, `StatStrip` real y días de la rutina activa desde SQLite).
-- Rutas Thin Shell en `src/app/`: `_layout.tsx` (`SafeAreaProvider` + `useLocalMigrations` + `AuthNavigationGate`), `(tabs)/_layout.tsx` (barra inferior de 4 tabs con safe area: `Hoy`, `Rutinas`, `Ejercicios`, `Perfil`), `(tabs)/index.tsx`, `(tabs)/routines.tsx`, `(tabs)/exercises.tsx`, `(tabs)/profile.tsx`, `routine/[id].tsx`, `auth.tsx` y `onboarding.tsx`.
+  - `src/features/routines/` (`RoutinesScreen` con `UnderlineTabs` Mis rutinas / Plantillas + `BottomSheet` de creación; `RoutineDetailScreen` y `useRoutineDetailController` con tabs de días, resolución de nombres de ejercicios desde SQLite, editor offline completo, botón `Entrenar este día`, clonación, activación y archivo; `routines.local.ts`, `routines.remote.ts`).
+  - `src/features/workouts/` (`LiveWorkoutScreen`, `WorkoutDetailScreen`, `useLiveWorkoutController`, `useWorkoutDetailController`, `workouts.local.ts`, `workouts.remote.ts` — Modo Gym en vivo 100% offline con persistencia inmediata por cambio para recuperación ante cierre de app, temporizador de descanso por timestamp con vibración y `−15s / +15s / Saltar`, referencia de última marca, tipos `EFECTIVA / CALENTAMIENTO / FALLO / DROPSET`, edición/borrado con recálculo local de PRs y sincronización en cola).
+  - `src/features/home/` (`HomeScreen` y `useHomeController` — tab `Hoy` con banner de recuperación de sesión en curso, `StatStrip` real, acceso directo a entrenar días de la rutina activa o entrenamiento libre y listado de sesiones recientes).
+- Rutas Thin Shell en `src/app/`: `_layout.tsx` (`SafeAreaProvider` + `useLocalMigrations` + `AuthNavigationGate`), `(tabs)/_layout.tsx` (`Hoy`, `Rutinas`, `Ejercicios`, `Perfil`), `(tabs)/index.tsx`, `(tabs)/routines.tsx`, `(tabs)/exercises.tsx`, `(tabs)/profile.tsx`, `routine/[id].tsx`, `workout/live.tsx`, `workout/[id].tsx`, `auth.tsx` y `onboarding.tsx`.
 
 **Cómo se verificó:**
 
-- `pnpm --filter @forja/mobile db:generate` generó las migraciones SQLite embebibles `0000` y `0001` + `migrations.js`.
+- `pnpm --filter @forja/mobile db:generate` generó las migraciones SQLite embebibles `0000`, `0001` y `0002` + `migrations.js`.
 - `pnpm run lint` (0 errores/warnings en fronteras mobile), `pnpm run format:check` → exit code `0`, `pnpm run typecheck` → exit code `0`, `pnpm run build` → exit code `0`.
-- `pnpm run test` ejecutó 21 suites / 60 tests verdes (incluyendo 5 tests mobile: `api-client`, `authenticated-client`, `auth-store`, `sync-engine`).
-- `expo export --platform android` compiló el bundle Hermes `.hbc` (4062 módulos) con exit code `0`.
+- `pnpm run test` ejecutó 23 suites / 66 tests verdes (incluyendo 5 tests mobile: `api-client`, `authenticated-client`, `auth-store`, `sync-engine`).
+- `expo export --platform android` compiló el bundle Hermes `.hbc` con exit code `0`.
 - Flujo funcional base M1–M3 probado en dispositivo físico Android (Expo Go SDK 58) contra API local (`http://172.0.233.222:3000/api/v1`).
 
 **Pendiente / no verificado:**
 
-- Revisión visual manual del nuevo rediseño UI/UX en el teléfono Android vía `expo start --clear`.
-- Fase 3 — Módulo 4 (Modo Gym en vivo: ejecución offline, recuperación tras cierre de app, temporizador de descanso, cierre/edición/borrado y recálculo de PRs).
+- Prueba física en teléfono Android de Modo Gym en vivo en modo avión (recuperación tras matar app + sincronización de sesiones y PRs al recuperar red).
+- Fase 4 — Módulo 5 (Actividad diaria y Cardio: carga manual, cardio en vivo con GPS en Development Build / `.apk`, pasos con Health Connect y sprints/intervalos).
+- Fase 5 — Módulo 6 (Dashboard, racha de días activos, historial/calendario y evolución de PRs/volumen).

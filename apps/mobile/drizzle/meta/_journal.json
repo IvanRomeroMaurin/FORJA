@@ -15,6 +15,13 @@
       "when": 1796403248760,
       "tag": "0001_hard_revanche",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796407910310,
+      "tag": "0002_minor_sir_ram",
+      "breakpoints": true
     }
   ]
 }

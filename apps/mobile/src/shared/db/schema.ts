@@ -1,5 +1,12 @@
-import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import type { EquipmentType, ExerciseType, MuscleGroup } from '@forja/domain';
+import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import type {
+  EquipmentType,
+  ExerciseType,
+  MuscleGroup,
+  PersonalRecordType,
+  SetType,
+  WorkoutSessionStatus,
+} from '@forja/domain';
 
 export type SyncQueueStatus = 'PENDING' | 'FAILED';
 export type SyncOperation = 'CREATE' | 'UPDATE' | 'ARCHIVE' | 'DELETE';
@@ -114,4 +121,88 @@ export const localRoutineDayExercises = sqliteTable(
   (table) => [
     index('local_routine_day_exercises_day_idx').on(table.routineDayId, table.orderIndex),
   ],
+);
+
+export const localWorkoutSessions = sqliteTable(
+  'workout_sessions',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull(),
+    routineId: text('routine_id'),
+    routineDayId: text('routine_day_id'),
+    title: text('title').notNull(),
+    status: text('status').$type<WorkoutSessionStatus>().notNull().default('IN_PROGRESS'),
+    startedAt: text('started_at').notNull(),
+    finishedAt: text('finished_at'),
+    durationMinutes: integer('duration_minutes').notNull().default(0),
+    rpe: integer('rpe'),
+    bodyWeightKgSnapshot: real('body_weight_kg_snapshot'),
+    totalEffectiveVolumeKg: real('total_effective_volume_kg').notNull().default(0),
+    estimatedCaloriesKcal: integer('estimated_calories_kcal').notNull().default(0),
+    notes: text('notes'),
+    restTimerEndsAt: text('rest_timer_ends_at'),
+    restTimerDurationSeconds: integer('rest_timer_duration_seconds'),
+    syncStatus: text('sync_status').$type<LocalSyncStatus>().notNull().default('PENDING'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [
+    index('local_workout_sessions_user_status_idx').on(table.userId, table.status),
+    index('local_workout_sessions_user_finished_idx').on(table.userId, table.finishedAt),
+  ],
+);
+
+export const localWorkoutSessionExercises = sqliteTable(
+  'workout_session_exercises',
+  {
+    id: text('id').primaryKey(),
+    workoutSessionId: text('workout_session_id')
+      .notNull()
+      .references(() => localWorkoutSessions.id, { onDelete: 'cascade' }),
+    exerciseId: text('exercise_id')
+      .notNull()
+      .references(() => localExercises.id, { onDelete: 'restrict' }),
+    orderIndex: integer('order_index').notNull(),
+    restSeconds: integer('rest_seconds').notNull().default(90),
+    notes: text('notes'),
+  },
+  (table) => [
+    index('local_workout_exercises_session_idx').on(table.workoutSessionId, table.orderIndex),
+    index('local_workout_exercises_exercise_idx').on(table.exerciseId),
+  ],
+);
+
+export const localWorkoutSets = sqliteTable(
+  'workout_sets',
+  {
+    id: text('id').primaryKey(),
+    workoutSessionExerciseId: text('workout_session_exercise_id')
+      .notNull()
+      .references(() => localWorkoutSessionExercises.id, { onDelete: 'cascade' }),
+    setNumber: integer('set_number').notNull(),
+    setType: text('set_type').$type<SetType>().notNull().default('EFECTIVA'),
+    weightKg: real('weight_kg').notNull().default(0),
+    reps: integer('reps').notNull().default(10),
+    completed: integer('completed', { mode: 'boolean' }).notNull().default(false),
+    completedAt: text('completed_at'),
+  },
+  (table) => [
+    index('local_workout_sets_exercise_idx').on(table.workoutSessionExerciseId, table.setNumber),
+  ],
+);
+
+export const localPersonalRecords = sqliteTable(
+  'personal_records',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull(),
+    exerciseId: text('exercise_id').notNull(),
+    recordType: text('record_type').$type<PersonalRecordType>().notNull(),
+    value: real('value').notNull(),
+    workoutSetId: text('workout_set_id').notNull(),
+    workoutSessionId: text('workout_session_id').notNull(),
+    achievedAt: text('achieved_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [index('local_personal_records_user_ex_idx').on(table.userId, table.exerciseId)],
 );
