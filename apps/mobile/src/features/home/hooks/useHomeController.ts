@@ -10,6 +10,7 @@ export function useHomeController() {
     userEmail: user?.email ?? null,
     cardioDisciplinesCount: CARDIO_DISCIPLINES.length,
     sampleOneRepMaxKg: estimateOneRepMax(100, 5),
+    openRoutines: () => router.push('/routines'),
     openExercises: () => router.push('/exercises'),
     openProfile: () => router.push('/profile'),
   };

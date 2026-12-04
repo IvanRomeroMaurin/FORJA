@@ -8,6 +8,13 @@
       "when": 1796402577632,
       "tag": "0000_curly_firebrand",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796403248760,
+      "tag": "0001_hard_revanche",
+      "breakpoints": true
     }
   ]
 }

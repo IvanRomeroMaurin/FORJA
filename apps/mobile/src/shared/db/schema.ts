@@ -60,3 +60,58 @@ export const localExerciseSecondaryMuscles = sqliteTable(
     index('local_exercise_secondary_muscles_group_idx').on(table.muscleGroup),
   ],
 );
+
+export const localRoutines = sqliteTable(
+  'routines',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id'),
+    slug: text('slug').unique(),
+    name: text('name').notNull(),
+    description: text('description'),
+    isTemplate: integer('is_template', { mode: 'boolean' }).notNull().default(false),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(false),
+    archivedAt: text('archived_at'),
+    syncStatus: text('sync_status').$type<LocalSyncStatus>().notNull().default('SYNCED'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [index('local_routines_user_id_idx').on(table.userId)],
+);
+
+export const localRoutineDays = sqliteTable(
+  'routine_days',
+  {
+    id: text('id').primaryKey(),
+    routineId: text('routine_id')
+      .notNull()
+      .references(() => localRoutines.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    orderIndex: integer('order_index').notNull(),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [index('local_routine_days_routine_idx').on(table.routineId, table.orderIndex)],
+);
+
+export const localRoutineDayExercises = sqliteTable(
+  'routine_day_exercises',
+  {
+    id: text('id').primaryKey(),
+    routineDayId: text('routine_day_id')
+      .notNull()
+      .references(() => localRoutineDays.id, { onDelete: 'cascade' }),
+    exerciseId: text('exercise_id')
+      .notNull()
+      .references(() => localExercises.id, { onDelete: 'restrict' }),
+    orderIndex: integer('order_index').notNull(),
+    targetSets: integer('target_sets').notNull(),
+    targetRepsMin: integer('target_reps_min').notNull(),
+    targetRepsMax: integer('target_reps_max').notNull(),
+    restSeconds: integer('rest_seconds').notNull().default(90),
+    notes: text('notes'),
+  },
+  (table) => [
+    index('local_routine_day_exercises_day_idx').on(table.routineDayId, table.orderIndex),
+  ],
+);

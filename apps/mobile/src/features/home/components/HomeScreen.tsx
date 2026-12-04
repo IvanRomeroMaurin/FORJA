@@ -3,8 +3,14 @@ import { PrimaryButton } from '@/shared/ui/PrimaryButton';
 import { useHomeController } from '../hooks/useHomeController';
 
 export function HomeScreen() {
-  const { userEmail, cardioDisciplinesCount, sampleOneRepMaxKg, openExercises, openProfile } =
-    useHomeController();
+  const {
+    userEmail,
+    cardioDisciplinesCount,
+    sampleOneRepMaxKg,
+    openRoutines,
+    openExercises,
+    openProfile,
+  } = useHomeController();
 
   return (
     <View className="flex-1 items-center justify-center bg-slate-950 px-6">
@@ -18,7 +24,12 @@ export function HomeScreen() {
         kg
       </Text>
       <View className="mt-8 w-full max-w-xs gap-3">
-        <PrimaryButton label="Biblioteca de ejercicios" onPress={openExercises} />
+        <PrimaryButton label="Mis rutinas" onPress={openRoutines} />
+        <PrimaryButton
+          label="Biblioteca de ejercicios"
+          onPress={openExercises}
+          variant="secondary"
+        />
         <PrimaryButton label="Perfil y preferencias" onPress={openProfile} variant="secondary" />
       </View>
     </View>
