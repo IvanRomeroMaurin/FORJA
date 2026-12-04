@@ -10,11 +10,17 @@
     },
     "preview": {
       "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://forja-api-huayra.fly.dev/api/v1"
+      },
       "android": {
         "buildType": "apk"
       }
     },
     "production": {
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://forja-api-huayra.fly.dev/api/v1"
+      },
       "android": {
         "buildType": "apk"
       }
