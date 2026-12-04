@@ -351,41 +351,42 @@ export async function startWorkoutSessionOffline(
   return session;
 }
 
-/**
- * Persiste el borrador completo en SQLite de forma inmediata en cada cambio
- * para garantizar recuperación sin pérdida de datos si el SO cierra la app.
- */
-export async function persistLiveWorkoutDraftLocal(
-  session: LocalWorkoutSessionRecord,
-): Promise<void> {
-  const now = new Date().toISOString();
+// Serializa escrituras de borrador para evitar carreras entre pulsaciones rápidas de teclado.
+let draftPersistQueue: Promise<void> = Promise.resolve();
+
+async function deleteSessionChildrenLocal(sessionId: string): Promise<void> {
+  const existingExercises = await localDb
+    .select({ id: localWorkoutSessionExercises.id })
+    .from(localWorkoutSessionExercises)
+    .where(eq(localWorkoutSessionExercises.workoutSessionId, sessionId));
+
+  const exIds = existingExercises.map((row) => row.id);
+  if (exIds.length > 0) {
+    await localDb
+      .delete(localWorkoutSets)
+      .where(inArray(localWorkoutSets.workoutSessionExerciseId, exIds));
+  }
 
   await localDb
-    .insert(localWorkoutSessions)
-    .values({
-      id: session.id,
-      userId: session.userId,
-      routineId: session.routineId,
-      routineDayId: session.routineDayId,
-      title: session.title,
-      status: session.status,
-      startedAt: session.startedAt,
-      finishedAt: session.finishedAt,
-      durationMinutes: session.durationMinutes,
-      rpe: session.rpe,
-      bodyWeightKgSnapshot: session.bodyWeightKgSnapshot,
-      totalEffectiveVolumeKg: session.totalEffectiveVolumeKg,
-      estimatedCaloriesKcal: session.estimatedCaloriesKcal,
-      notes: session.notes,
-      restTimerEndsAt: session.restTimerEndsAt,
-      restTimerDurationSeconds: session.restTimerDurationSeconds,
-      syncStatus: session.syncStatus,
-      createdAt: session.createdAt,
-      updatedAt: now,
-    })
-    .onConflictDoUpdate({
-      target: localWorkoutSessions.id,
-      set: {
+    .delete(localWorkoutSessionExercises)
+    .where(eq(localWorkoutSessionExercises.workoutSessionId, sessionId));
+}
+
+/**
+ * Persiste el borrador completo en SQLite de forma inmediata y serializada en cada cambio
+ * para garantizar recuperación sin pérdida de datos si el SO cierra la app.
+ */
+export function persistLiveWorkoutDraftLocal(session: LocalWorkoutSessionRecord): Promise<void> {
+  const task = draftPersistQueue.then(async () => {
+    const now = new Date().toISOString();
+
+    await localDb
+      .insert(localWorkoutSessions)
+      .values({
+        id: session.id,
+        userId: session.userId,
+        routineId: session.routineId,
+        routineDayId: session.routineDayId,
         title: session.title,
         status: session.status,
         startedAt: session.startedAt,
@@ -399,40 +400,90 @@ export async function persistLiveWorkoutDraftLocal(
         restTimerEndsAt: session.restTimerEndsAt,
         restTimerDurationSeconds: session.restTimerDurationSeconds,
         syncStatus: session.syncStatus,
+        createdAt: session.createdAt,
         updatedAt: now,
-      },
-    });
-
-  await localDb
-    .delete(localWorkoutSessionExercises)
-    .where(eq(localWorkoutSessionExercises.workoutSessionId, session.id));
-
-  for (const [exIdx, ex] of session.exercises.entries()) {
-    await localDb.insert(localWorkoutSessionExercises).values({
-      id: ex.id,
-      workoutSessionId: session.id,
-      exerciseId: ex.exerciseId,
-      orderIndex: exIdx,
-      restSeconds: ex.restSeconds,
-      notes: ex.notes,
-    });
-
-    for (const [setIdx, s] of ex.sets.entries()) {
-      await localDb.insert(localWorkoutSets).values({
-        id: s.id,
-        workoutSessionExerciseId: ex.id,
-        setNumber: setIdx + 1,
-        setType: s.setType,
-        weightKg: s.weightKg,
-        reps: Math.max(1, s.reps),
-        completed: s.completed,
-        completedAt: s.completedAt,
+      })
+      .onConflictDoUpdate({
+        target: localWorkoutSessions.id,
+        set: {
+          title: session.title,
+          status: session.status,
+          startedAt: session.startedAt,
+          finishedAt: session.finishedAt,
+          durationMinutes: session.durationMinutes,
+          rpe: session.rpe,
+          bodyWeightKgSnapshot: session.bodyWeightKgSnapshot,
+          totalEffectiveVolumeKg: session.totalEffectiveVolumeKg,
+          estimatedCaloriesKcal: session.estimatedCaloriesKcal,
+          notes: session.notes,
+          restTimerEndsAt: session.restTimerEndsAt,
+          restTimerDurationSeconds: session.restTimerDurationSeconds,
+          syncStatus: session.syncStatus,
+          updatedAt: now,
+        },
       });
+
+    await deleteSessionChildrenLocal(session.id);
+
+    for (const [exIdx, ex] of session.exercises.entries()) {
+      await localDb
+        .insert(localWorkoutSessionExercises)
+        .values({
+          id: ex.id,
+          workoutSessionId: session.id,
+          exerciseId: ex.exerciseId,
+          orderIndex: exIdx,
+          restSeconds: ex.restSeconds,
+          notes: ex.notes,
+        })
+        .onConflictDoUpdate({
+          target: localWorkoutSessionExercises.id,
+          set: {
+            workoutSessionId: session.id,
+            exerciseId: ex.exerciseId,
+            orderIndex: exIdx,
+            restSeconds: ex.restSeconds,
+            notes: ex.notes,
+          },
+        });
+
+      for (const [setIdx, s] of ex.sets.entries()) {
+        await localDb
+          .insert(localWorkoutSets)
+          .values({
+            id: s.id,
+            workoutSessionExerciseId: ex.id,
+            setNumber: setIdx + 1,
+            setType: s.setType,
+            weightKg: s.weightKg,
+            reps: Math.max(1, s.reps),
+            completed: s.completed,
+            completedAt: s.completedAt,
+          })
+          .onConflictDoUpdate({
+            target: localWorkoutSets.id,
+            set: {
+              workoutSessionExerciseId: ex.id,
+              setNumber: setIdx + 1,
+              setType: s.setType,
+              weightKg: s.weightKg,
+              reps: Math.max(1, s.reps),
+              completed: s.completed,
+              completedAt: s.completedAt,
+            },
+          });
+      }
     }
-  }
+  });
+
+  // Mantiene viva la cadena aunque una escritura puntual falle.
+  draftPersistQueue = task.catch(() => undefined);
+  return task;
 }
 
 export async function discardActiveWorkoutLocal(sessionId: string): Promise<void> {
+  await draftPersistQueue;
+  await deleteSessionChildrenLocal(sessionId);
   await localDb.delete(localWorkoutSessions).where(eq(localWorkoutSessions.id, sessionId));
 }
 
@@ -756,9 +807,11 @@ export async function deleteCompletedWorkoutOffline(
   userId: string,
   sessionId: string,
 ): Promise<void> {
+  await draftPersistQueue;
   const existing = await getWorkoutSessionByIdLocal(sessionId);
   const affectedExerciseIds = existing ? existing.exercises.map((e) => e.exerciseId) : [];
 
+  await deleteSessionChildrenLocal(sessionId);
   await localDb.delete(localWorkoutSessions).where(eq(localWorkoutSessions.id, sessionId));
   await recalculateLocalPersonalRecords(userId, affectedExerciseIds);
 

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Check, Plus, RefreshCw, Search, Timer, Trash2, X } from 'lucide-react-native';
 import { type SetType, kgToLb } from '@forja/domain';
@@ -36,6 +37,52 @@ const MUSCLE_LABEL: Record<string, string> = {
 };
 
 const RPE_VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+
+interface SetNumericInputProps {
+  value: string;
+  placeholder: string;
+  keyboardType: 'decimal-pad' | 'number-pad';
+  className: string;
+  onChangeNumeric: (raw: string) => void;
+}
+
+function SetNumericInput({
+  value,
+  placeholder,
+  keyboardType,
+  className,
+  onChangeNumeric,
+}: SetNumericInputProps) {
+  const [text, setText] = useState(value);
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (!focused) {
+      setText(value);
+    }
+  }, [value, focused]);
+
+  return (
+    <TextInput
+      value={text}
+      onFocus={() => setFocused(true)}
+      onBlur={() => {
+        setFocused(false);
+        setText(value);
+      }}
+      onChangeText={(raw) => {
+        setText(raw);
+        onChangeNumeric(raw);
+      }}
+      keyboardType={keyboardType}
+      placeholder={placeholder}
+      placeholderTextColor={UI_COLORS.inkSubtle}
+      selectionColor={UI_COLORS.accent}
+      style={{ fontVariant: ['tabular-nums'] }}
+      className={className}
+    />
+  );
+}
 
 export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
   const {
@@ -262,25 +309,19 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
                         </Text>
                       </Pressable>
 
-                      <TextInput
+                      <SetNumericInput
                         value={displayWeightValue(set.weightKg)}
-                        onChangeText={(val) => updateSetField(exIdx, setIdx, 'weight', val)}
+                        onChangeNumeric={(val) => updateSetField(exIdx, setIdx, 'weight', val)}
                         keyboardType="decimal-pad"
                         placeholder="0"
-                        placeholderTextColor={UI_COLORS.inkSubtle}
-                        selectionColor={UI_COLORS.accent}
-                        style={{ fontVariant: ['tabular-nums'] }}
                         className="min-h-[40px] flex-1 rounded border border-line bg-surface px-2 text-center text-[15px] font-medium text-ink"
                       />
 
-                      <TextInput
+                      <SetNumericInput
                         value={String(set.reps)}
-                        onChangeText={(val) => updateSetField(exIdx, setIdx, 'reps', val)}
+                        onChangeNumeric={(val) => updateSetField(exIdx, setIdx, 'reps', val)}
                         keyboardType="number-pad"
                         placeholder="10"
-                        placeholderTextColor={UI_COLORS.inkSubtle}
-                        selectionColor={UI_COLORS.accent}
-                        style={{ fontVariant: ['tabular-nums'] }}
                         className="min-h-[40px] w-20 rounded border border-line bg-surface px-2 text-center text-[15px] font-medium text-ink"
                       />
 
