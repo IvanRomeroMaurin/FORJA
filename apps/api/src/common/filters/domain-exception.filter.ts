@@ -45,6 +45,12 @@ export const DOMAIN_ERROR_HTTP_MAP: Record<string, HttpStatus> = {
   ExerciseForbiddenError: HttpStatus.FORBIDDEN,
   ExerciseAlreadyArchivedError: HttpStatus.CONFLICT,
   InvalidSecondaryMusclesError: HttpStatus.UNPROCESSABLE_ENTITY,
+
+  // Módulo routines
+  RoutineNotFoundError: HttpStatus.NOT_FOUND,
+  RoutineForbiddenError: HttpStatus.FORBIDDEN,
+  RoutineAlreadyArchivedError: HttpStatus.CONFLICT,
+  RoutineExerciseNotFoundError: HttpStatus.UNPROCESSABLE_ENTITY,
 };
 
 const DEFAULT_STATUS = HttpStatus.UNPROCESSABLE_ENTITY;
