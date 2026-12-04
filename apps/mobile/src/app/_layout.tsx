@@ -1,12 +1,14 @@
 import '../../global.css';
 import { useEffect } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useAuthBootstrap } from '@/features/auth';
 import { queryClient } from '@/shared/api/query-client';
 import { useLocalMigrations } from '@/shared/hooks/useLocalMigrations';
+import { UI_COLORS } from '@/shared/ui/tokens';
 
 function AuthNavigationGate() {
   const { success: migrationsReady, error: migrationError } = useLocalMigrations();
@@ -35,15 +37,15 @@ function AuthNavigationGate() {
     }
 
     if (firstSegment === 'auth' || firstSegment === 'onboarding') {
-      router.replace('/');
+      router.replace('/(tabs)');
     }
   }, [migrationsReady, router, segments, status, user]);
 
   if (migrationError) {
     return (
-      <View className="flex-1 items-center justify-center bg-slate-950 px-6">
-        <Text className="text-center text-base text-rose-300">
-          Error inicializando la base local offline: {migrationError.message}
+      <View className="flex-1 items-center justify-center bg-canvas px-6">
+        <Text className="text-center text-[15px] text-[#F87171]">
+          Error al iniciar la base local: {migrationError.message}
         </Text>
       </View>
     );
@@ -51,20 +53,29 @@ function AuthNavigationGate() {
 
   if (!migrationsReady || status === 'loading') {
     return (
-      <View className="flex-1 items-center justify-center bg-slate-950">
-        <ActivityIndicator color="#34d399" size="large" />
+      <View className="flex-1 items-center justify-center bg-canvas">
+        <ActivityIndicator color={UI_COLORS.accent} size="large" />
       </View>
     );
   }
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: UI_COLORS.bg },
+      }}
+    />
+  );
 }
 
 export default function RootLayout() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <StatusBar style="light" />
-      <AuthNavigationGate />
-    </QueryClientProvider>
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <StatusBar style="light" />
+        <AuthNavigationGate />
+      </QueryClientProvider>
+    </SafeAreaProvider>
   );
 }

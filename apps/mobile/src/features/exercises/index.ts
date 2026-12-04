@@ -1,2 +1,6 @@
 export { ExercisesScreen } from './components/ExercisesScreen';
-export { seedDefaultExercisesOffline } from './data/exercises.local';
+export {
+  type LocalExerciseRecord,
+  listExercisesLocal,
+  seedDefaultExercisesOffline,
+} from './data/exercises.local';

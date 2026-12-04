@@ -369,6 +369,168 @@ export async function upsertRemoteRoutinesLocal(items: readonly RoutineDto[]): P
   }
 }
 
+export async function getRoutineByIdLocal(routineId: string): Promise<LocalRoutineRecord | null> {
+  const [row] = await localDb
+    .select()
+    .from(localRoutines)
+    .where(eq(localRoutines.id, routineId))
+    .limit(1);
+
+  if (!row) {
+    return null;
+  }
+
+  const dayRows = await localDb
+    .select()
+    .from(localRoutineDays)
+    .where(eq(localRoutineDays.routineId, row.id))
+    .orderBy(asc(localRoutineDays.orderIndex));
+
+  const dayIds = dayRows.map((day) => day.id);
+  const exerciseRows =
+    dayIds.length > 0
+      ? await localDb
+          .select()
+          .from(localRoutineDayExercises)
+          .where(inArray(localRoutineDayExercises.routineDayId, dayIds))
+          .orderBy(asc(localRoutineDayExercises.orderIndex))
+      : [];
+
+  const exercisesByDay = new Map<string, typeof exerciseRows>();
+  for (const exRow of exerciseRows) {
+    const list = exercisesByDay.get(exRow.routineDayId) ?? [];
+    list.push(exRow);
+    exercisesByDay.set(exRow.routineDayId, list);
+  }
+
+  return {
+    id: row.id,
+    userId: row.userId,
+    slug: row.slug,
+    name: row.name,
+    description: row.description,
+    isTemplate: row.isTemplate,
+    isActive: row.isActive,
+    archivedAt: row.archivedAt,
+    syncStatus: row.syncStatus,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    days: dayRows.map((day) => ({
+      id: day.id,
+      routineId: day.routineId,
+      name: day.name,
+      orderIndex: day.orderIndex,
+      exercises: (exercisesByDay.get(day.id) ?? []).map((ex) => ({
+        id: ex.id,
+        routineDayId: ex.routineDayId,
+        exerciseId: ex.exerciseId,
+        orderIndex: ex.orderIndex,
+        targetSets: ex.targetSets,
+        targetRepsMin: ex.targetRepsMin,
+        targetRepsMax: ex.targetRepsMax,
+        restSeconds: ex.restSeconds,
+        notes: ex.notes,
+      })),
+    })),
+  };
+}
+
+export async function getActiveRoutineLocal(
+  actorUserId: string,
+): Promise<LocalRoutineRecord | null> {
+  const [row] = await localDb
+    .select()
+    .from(localRoutines)
+    .where(
+      and(
+        eq(localRoutines.userId, actorUserId),
+        eq(localRoutines.isActive, true),
+        isNull(localRoutines.archivedAt),
+      ),
+    )
+    .limit(1);
+
+  if (!row) {
+    return null;
+  }
+  return getRoutineByIdLocal(row.id);
+}
+
+export async function updateRoutineOffline(
+  routineId: string,
+  input: { name: string; description: string | null; days: CreateRoutineRequest['days'] },
+): Promise<void> {
+  const now = new Date().toISOString();
+
+  await localDb
+    .update(localRoutines)
+    .set({
+      name: input.name,
+      description: input.description,
+      syncStatus: 'PENDING',
+      updatedAt: now,
+    })
+    .where(eq(localRoutines.id, routineId));
+
+  await localDb.delete(localRoutineDays).where(eq(localRoutineDays.routineId, routineId));
+
+  const persistedDays = input.days.map((day, dayIndex) => {
+    const dayId = day.id ?? generateUuidV7();
+    return {
+      ...day,
+      id: dayId,
+      orderIndex: dayIndex,
+      exercises: day.exercises.map((exercise, exIndex) => ({
+        ...exercise,
+        id: exercise.id ?? generateUuidV7(),
+        orderIndex: exIndex,
+      })),
+    };
+  });
+
+  for (const day of persistedDays) {
+    await localDb.insert(localRoutineDays).values({
+      id: day.id,
+      routineId,
+      name: day.name,
+      orderIndex: day.orderIndex,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    for (const exercise of day.exercises) {
+      await localDb.insert(localRoutineDayExercises).values({
+        id: exercise.id,
+        routineDayId: day.id,
+        exerciseId: exercise.exerciseId,
+        orderIndex: exercise.orderIndex,
+        targetSets: exercise.targetSets,
+        targetRepsMin: exercise.targetRepsMin,
+        targetRepsMax: exercise.targetRepsMax,
+        restSeconds: exercise.restSeconds,
+        notes: exercise.notes ?? null,
+      });
+    }
+  }
+
+  await sqliteSyncQueueStore.enqueue({
+    id: generateUuidV7(),
+    entityType: 'routine',
+    entityId: routineId,
+    operation: 'UPDATE',
+    payloadJson: JSON.stringify({
+      action: 'EDIT',
+      routineId,
+      body: {
+        name: input.name,
+        description: input.description,
+        days: persistedDays,
+      },
+    }),
+    createdAt: now,
+  });
+}
+
 export async function markRoutineSyncedLocal(routineId: string): Promise<void> {
   await localDb
     .update(localRoutines)

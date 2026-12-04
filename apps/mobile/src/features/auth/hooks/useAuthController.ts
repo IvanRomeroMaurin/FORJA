@@ -6,14 +6,14 @@ import { loginWithCredentials, registerWithCredentials } from '../data/auth.sess
 export type AuthMode = 'login' | 'register';
 
 export function useAuthController() {
-  const [mode, setMode] = useState<AuthMode>('login');
+  const [mode, setModeState] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const toggleMode = () => {
-    setMode((prev) => (prev === 'login' ? 'register' : 'login'));
+  const setMode = (nextMode: AuthMode) => {
+    setModeState(nextMode);
     setErrorMessage(null);
   };
 
@@ -38,7 +38,7 @@ export function useAuthController() {
       if (error instanceof ApiRequestError) {
         setErrorMessage(error.message);
       } else {
-        setErrorMessage('No pudimos conectarnos con el servidor. Intentá nuevamente.');
+        setErrorMessage('No se pudo conectar con el servidor. Verificá tu conexión.');
       }
     } finally {
       setSubmitting(false);
@@ -51,9 +51,9 @@ export function useAuthController() {
     password,
     submitting,
     errorMessage,
+    setMode,
     setEmail,
     setPassword,
-    toggleMode,
     submit,
   };
 }

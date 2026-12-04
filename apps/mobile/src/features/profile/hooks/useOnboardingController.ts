@@ -12,9 +12,18 @@ import { useAuthStore } from '@/features/auth';
 import { ApiRequestError } from '@/shared/api/client';
 import { profileRemote } from '../data/profile.remote';
 
+function composeIsoBirthDate(dayText: string, monthText: string, yearText: string): string {
+  const day = dayText.trim().padStart(2, '0');
+  const month = monthText.trim().padStart(2, '0');
+  const year = yearText.trim();
+  return `${year}-${month}-${day}`;
+}
+
 export function useOnboardingController() {
   const queryClient = useQueryClient();
-  const [birthDate, setBirthDate] = useState('');
+  const [birthDay, setBirthDay] = useState('');
+  const [birthMonth, setBirthMonth] = useState('');
+  const [birthYear, setBirthYear] = useState('');
   const [biologicalSex, setBiologicalSex] = useState<BiologicalSex>('MASCULINO');
   const [heightCmText, setHeightCmText] = useState('');
   const [weightKgText, setWeightKgText] = useState('');
@@ -24,9 +33,10 @@ export function useOnboardingController() {
 
   const submit = async () => {
     setErrorMessage(null);
+    const birthDate = composeIsoBirthDate(birthDay, birthMonth, birthYear);
 
     const parsed = CompleteOnboardingRequestSchema.safeParse({
-      birthDate: birthDate.trim(),
+      birthDate,
       biologicalSex,
       heightCm: Number(heightCmText),
       weightKg: Number(weightKgText.replace(',', '.')),
@@ -59,7 +69,7 @@ export function useOnboardingController() {
       if (error instanceof ApiRequestError) {
         setErrorMessage(error.message);
       } else {
-        setErrorMessage('No pudimos guardar tu perfil. Verificá tu conexión e intentá de nuevo.');
+        setErrorMessage('No se pudo guardar el perfil. Verificá tu conexión.');
       }
     } finally {
       setSubmitting(false);
@@ -67,14 +77,18 @@ export function useOnboardingController() {
   };
 
   return {
-    birthDate,
+    birthDay,
+    birthMonth,
+    birthYear,
     biologicalSex,
     heightCmText,
     weightKgText,
     activityLevel,
     submitting,
     errorMessage,
-    setBirthDate,
+    setBirthDay,
+    setBirthMonth,
+    setBirthYear,
     setBiologicalSex,
     setHeightCmText,
     setWeightKgText,

@@ -1,31 +1,38 @@
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ActivityLevel, BiologicalSex } from '@forja/domain';
-import { type ChipOption, OptionChipGroup } from '@/shared/ui/OptionChipGroup';
 import { PrimaryButton } from '@/shared/ui/PrimaryButton';
+import { ScreenHeader } from '@/shared/ui/ScreenHeader';
+import { SegmentedControl, type SegmentedOption } from '@/shared/ui/SegmentedControl';
 import { TextField } from '@/shared/ui/TextField';
 import { useOnboardingController } from '../hooks/useOnboardingController';
 
-const SEX_OPTIONS: readonly ChipOption<BiologicalSex>[] = [
+const SEX_OPTIONS: readonly SegmentedOption<BiologicalSex>[] = [
   { value: 'MASCULINO', label: 'Masculino' },
   { value: 'FEMENINO', label: 'Femenino' },
 ];
 
-const ACTIVITY_OPTIONS: readonly ChipOption<ActivityLevel>[] = [
+const ACTIVITY_OPTIONS: readonly SegmentedOption<ActivityLevel>[] = [
   { value: 'SEDENTARIO', label: 'Sedentario' },
   { value: 'MODERADO', label: 'Moderado' },
   { value: 'ACTIVO', label: 'Activo' },
 ];
 
 export function OnboardingScreen() {
+  const insets = useSafeAreaInsets();
   const {
-    birthDate,
+    birthDay,
+    birthMonth,
+    birthYear,
     biologicalSex,
     heightCmText,
     weightKgText,
     activityLevel,
     submitting,
     errorMessage,
-    setBirthDate,
+    setBirthDay,
+    setBirthMonth,
+    setBirthYear,
     setBiologicalSex,
     setHeightCmText,
     setWeightKgText,
@@ -36,79 +43,102 @@ export function OnboardingScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="flex-1 bg-slate-950"
+      className="flex-1 bg-canvas"
     >
+      <ScreenHeader
+        title="Tus datos"
+        subtitle="Se usan para calcular tu gasto calórico en cada sesión."
+      />
+
       <ScrollView
-        contentContainerStyle={{ flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
-        className="px-6 py-12"
+        contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 32 }}
       >
-        <View className="mb-8">
-          <Text className="text-3xl font-bold text-white">Perfil biométrico</Text>
-          <Text className="mt-2 text-sm text-slate-400">
-            Usamos estos datos para calcular tu gasto calórico en musculación, cardio y pasos.
-          </Text>
-        </View>
-
-        <View className="gap-5">
-          <TextField
-            label="Fecha de nacimiento (AAAA-MM-DD)"
-            value={birthDate}
-            onChangeText={setBirthDate}
-            placeholder="1995-06-15"
-            keyboardType="numbers-and-punctuation"
-          />
-
-          <OptionChipGroup
-            label="Sexo biológico"
-            options={SEX_OPTIONS}
-            selectedValue={biologicalSex}
-            onSelect={setBiologicalSex}
-          />
-
-          <View className="flex-row gap-3">
+        <View className="gap-1.5">
+          <Text className="text-[13px] font-medium text-ink-muted">Fecha de nacimiento</Text>
+          <View className="flex-row gap-2.5">
             <View className="flex-1">
               <TextField
-                label="Altura (cm)"
-                value={heightCmText}
-                onChangeText={setHeightCmText}
-                placeholder="178"
+                label="Día"
+                value={birthDay}
+                onChangeText={setBirthDay}
+                placeholder="15"
+                maxLength={2}
                 keyboardType="number-pad"
               />
             </View>
             <View className="flex-1">
               <TextField
-                label="Peso actual (kg)"
-                value={weightKgText}
-                onChangeText={setWeightKgText}
-                placeholder="78.5"
-                keyboardType="decimal-pad"
+                label="Mes"
+                value={birthMonth}
+                onChangeText={setBirthMonth}
+                placeholder="06"
+                maxLength={2}
+                keyboardType="number-pad"
+              />
+            </View>
+            <View className="flex-[1.4]">
+              <TextField
+                label="Año"
+                value={birthYear}
+                onChangeText={setBirthYear}
+                placeholder="1995"
+                maxLength={4}
+                keyboardType="number-pad"
               />
             </View>
           </View>
+        </View>
 
-          <OptionChipGroup
-            label="Nivel de actividad base"
-            options={ACTIVITY_OPTIONS}
-            selectedValue={activityLevel}
-            onSelect={setActivityLevel}
-          />
+        <SegmentedControl
+          label="Sexo biológico"
+          options={SEX_OPTIONS}
+          selectedValue={biologicalSex}
+          onSelect={setBiologicalSex}
+        />
 
-          {errorMessage ? (
-            <View className="rounded-xl border border-rose-500/40 bg-rose-950/60 px-4 py-3">
-              <Text className="text-sm text-rose-200">{errorMessage}</Text>
-            </View>
-          ) : null}
-
-          <View className="mt-4">
-            <PrimaryButton
-              label="Guardar y empezar"
-              onPress={() => void submit()}
-              loading={submitting}
+        <View className="flex-row gap-3">
+          <View className="flex-1">
+            <TextField
+              label="Altura (cm)"
+              value={heightCmText}
+              onChangeText={setHeightCmText}
+              placeholder="178"
+              maxLength={3}
+              keyboardType="number-pad"
+            />
+          </View>
+          <View className="flex-1">
+            <TextField
+              label="Peso actual (kg)"
+              value={weightKgText}
+              onChangeText={setWeightKgText}
+              placeholder="78.5"
+              keyboardType="decimal-pad"
             />
           </View>
         </View>
+
+        <SegmentedControl
+          label="Actividad diaria base"
+          options={ACTIVITY_OPTIONS}
+          selectedValue={activityLevel}
+          onSelect={setActivityLevel}
+        />
+
+        {errorMessage ? <Text className="text-[13px] text-[#F87171]">{errorMessage}</Text> : null}
       </ScrollView>
+
+      <View
+        style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+        className="border-t border-line bg-canvas px-4 pt-3"
+      >
+        <PrimaryButton
+          label="Guardar y continuar"
+          onPress={() => void submit()}
+          loading={submitting}
+        />
+      </View>
     </KeyboardAvoidingView>
   );
 }

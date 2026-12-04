@@ -5,6 +5,8 @@ import {
   RoutineDtoSchema,
   type RoutinesListResponse,
   RoutinesListResponseSchema,
+  type UpdateRoutineRequest,
+  UpdateRoutineRequestSchema,
 } from '@forja/domain';
 import { apiClient } from '@/shared/api/authenticated-client';
 import { sqliteSyncQueueStore } from '@/shared/db/sync-queue.store';
@@ -19,6 +21,13 @@ export const routinesRemote = {
   create(input: CreateRoutineRequest): Promise<RoutineDto> {
     return apiClient.request('/routines', RoutineDtoSchema, {
       method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  update(routineId: string, input: UpdateRoutineRequest): Promise<RoutineDto> {
+    return apiClient.request(`/routines/${routineId}`, RoutineDtoSchema, {
+      method: 'PATCH',
       body: JSON.stringify(input),
     });
   },
@@ -43,9 +52,16 @@ const routinesSyncEngine = createSyncEngine(sqliteSyncQueueStore, {
     await markRoutineSyncedLocal(item.entityId);
   },
   'routine:UPDATE': async (item) => {
-    const payload = JSON.parse(item.payloadJson) as { action?: string };
+    const payload = JSON.parse(item.payloadJson) as {
+      action?: string;
+      body?: unknown;
+    };
     if (payload.action === 'ACTIVATE') {
       await routinesRemote.activate(item.entityId);
+      await markRoutineSyncedLocal(item.entityId);
+    } else if (payload.action === 'EDIT' && payload.body) {
+      const body = UpdateRoutineRequestSchema.parse(payload.body);
+      await routinesRemote.update(item.entityId, body);
       await markRoutineSyncedLocal(item.entityId);
     }
   },

@@ -1,8 +1,13 @@
 import { useState } from 'react';
+import { Alert } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CreateBodyWeightLogRequestSchema,
+  DAILY_STEP_GOAL_MAX,
+  DAILY_STEP_GOAL_MIN,
   type DistanceUnit,
+  WEEKLY_WORKOUT_DAYS_GOAL_MAX,
+  WEEKLY_WORKOUT_DAYS_GOAL_MIN,
   type WeightUnit,
   calculateAgeYears,
   calculateBmrKcal,
@@ -11,12 +16,13 @@ import {
   kgToLb,
   lbToKg,
 } from '@forja/domain';
-import { logoutSession } from '@/features/auth';
+import { logoutSession, useAuthStore } from '@/features/auth';
 import { ApiRequestError } from '@/shared/api/client';
 import { profileRemote } from '../data/profile.remote';
 
 export function useProfileController() {
   const queryClient = useQueryClient();
+  const userEmail = useAuthStore((state) => state.user?.email ?? '');
   const [newWeightText, setNewWeightText] = useState('');
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
 
@@ -43,21 +49,40 @@ export function useProfileController() {
     },
     onError: (error) => {
       setFeedbackError(
-        error instanceof ApiRequestError ? error.message : 'No pudimos registrar el peso corporal.',
+        error instanceof ApiRequestError ? error.message : 'No se pudo registrar el peso corporal.',
       );
     },
   });
 
-  const updatePreferencesMutation = useMutation({
-    mutationFn: (input: { weightUnit?: WeightUnit; distanceUnit?: DistanceUnit }) =>
-      profileRemote.updatePreferences(input),
+  const deleteWeightMutation = useMutation({
+    mutationFn: (logId: string) => profileRemote.deleteBodyWeight(logId),
     onSuccess: async () => {
       setFeedbackError(null);
       await queryClient.invalidateQueries({ queryKey: ['profile'] });
     },
     onError: (error) => {
       setFeedbackError(
-        error instanceof ApiRequestError ? error.message : 'No pudimos guardar las preferencias.',
+        error instanceof ApiRequestError ? error.message : 'No se pudo eliminar el registro.',
+      );
+    },
+  });
+
+  const updatePreferencesMutation = useMutation({
+    mutationFn: (input: {
+      weightUnit?: WeightUnit;
+      distanceUnit?: DistanceUnit;
+      dailyStepGoal?: number;
+      weeklyWorkoutDaysGoal?: number;
+    }) => profileRemote.updatePreferences(input),
+    onSuccess: async () => {
+      setFeedbackError(null);
+      await queryClient.invalidateQueries({ queryKey: ['profile'] });
+    },
+    onError: (error) => {
+      setFeedbackError(
+        error instanceof ApiRequestError
+          ? error.message
+          : 'No se pudieron guardar las preferencias.',
       );
     },
   });
@@ -87,12 +112,10 @@ export function useProfileController() {
         })()
       : null;
 
-  const displayWeight = (weightKg: number): string => {
-    if (preferences?.weightUnit === 'lb') {
-      return `${kgToLb(weightKg)} lb`;
-    }
-    return `${weightKg} kg`;
-  };
+  const formatWeightValue = (weightKg: number): string =>
+    preferences?.weightUnit === 'lb' ? `${kgToLb(weightKg)}` : `${weightKg}`;
+
+  const weightUnitLabel = preferences?.weightUnit ?? 'kg';
 
   const submitNewWeight = () => {
     setFeedbackError(null);
@@ -108,15 +131,52 @@ export function useProfileController() {
     logWeightMutation.mutate(parsed.data.weightKg);
   };
 
-  const setWeightUnit = (weightUnit: WeightUnit) => {
-    updatePreferencesMutation.mutate({ weightUnit });
+  const confirmDeleteWeight = (logId: string, label: string) => {
+    Alert.alert('Eliminar registro', `¿Eliminar el pesaje de ${label}?`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Eliminar',
+        style: 'destructive',
+        onPress: () => deleteWeightMutation.mutate(logId),
+      },
+    ]);
   };
 
-  const setDistanceUnit = (distanceUnit: DistanceUnit) => {
-    updatePreferencesMutation.mutate({ distanceUnit });
+  const adjustStepGoal = (delta: number) => {
+    if (!preferences) {
+      return;
+    }
+    const next = Math.min(
+      DAILY_STEP_GOAL_MAX,
+      Math.max(DAILY_STEP_GOAL_MIN, preferences.dailyStepGoal + delta),
+    );
+    if (next !== preferences.dailyStepGoal) {
+      updatePreferencesMutation.mutate({ dailyStepGoal: next });
+    }
+  };
+
+  const adjustWeeklyDaysGoal = (delta: number) => {
+    if (!preferences) {
+      return;
+    }
+    const next = Math.min(
+      WEEKLY_WORKOUT_DAYS_GOAL_MAX,
+      Math.max(WEEKLY_WORKOUT_DAYS_GOAL_MIN, preferences.weeklyWorkoutDaysGoal + delta),
+    );
+    if (next !== preferences.weeklyWorkoutDaysGoal) {
+      updatePreferencesMutation.mutate({ weeklyWorkoutDaysGoal: next });
+    }
+  };
+
+  const confirmLogout = () => {
+    Alert.alert('Cerrar sesión', 'Se cerrará la sesión en este dispositivo.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Cerrar sesión', style: 'destructive', onPress: () => void logoutSession() },
+    ]);
   };
 
   return {
+    userEmail,
     loading: overviewQuery.isLoading,
     loadError: overviewQuery.isError,
     profile,
@@ -126,12 +186,17 @@ export function useProfileController() {
     newWeightText,
     feedbackError,
     savingWeight: logWeightMutation.isPending,
+    weightUnitLabel,
     setNewWeightText,
-    displayWeight,
+    formatWeightValue,
     submitNewWeight,
-    setWeightUnit,
-    setDistanceUnit,
+    confirmDeleteWeight,
+    setWeightUnit: (weightUnit: WeightUnit) => updatePreferencesMutation.mutate({ weightUnit }),
+    setDistanceUnit: (distanceUnit: DistanceUnit) =>
+      updatePreferencesMutation.mutate({ distanceUnit }),
+    adjustStepGoal,
+    adjustWeeklyDaysGoal,
     reload: () => void overviewQuery.refetch(),
-    logout: () => void logoutSession(),
+    confirmLogout,
   };
 }

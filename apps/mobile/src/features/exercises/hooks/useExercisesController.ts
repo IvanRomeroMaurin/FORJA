@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert } from 'react-native';
 import {
   CreateCustomExerciseRequestSchema,
   type EquipmentType,
@@ -21,13 +22,16 @@ export function useExercisesController() {
   const [allExercises, setAllExercises] = useState<LocalExerciseRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+
   const [search, setSearch] = useState('');
   const [muscleGroup, setMuscleGroup] = useState<MuscleGroup | undefined>(undefined);
   const [exerciseType, setExerciseType] = useState<ExerciseType | undefined>(undefined);
   const [equipment, setEquipment] = useState<EquipmentType | undefined>(undefined);
 
-  // Estado del formulario de ejercicio custom
-  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [selectedExercise, setSelectedExercise] = useState<LocalExerciseRecord | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+
   const [customName, setCustomName] = useState('');
   const [customPrimaryMuscle, setCustomPrimaryMuscle] = useState<MuscleGroup>('PECHO');
   const [customType, setCustomType] = useState<ExerciseType>('COMPUESTO');
@@ -59,7 +63,7 @@ export function useExercisesController() {
       const rows = await listExercisesLocal(userId);
       setAllExercises(rows);
     } catch {
-      // En modo offline la biblioteca sigue operando normalmente desde SQLite.
+      // Modo offline: continúa operando desde SQLite.
     } finally {
       setSyncing(false);
     }
@@ -80,10 +84,21 @@ export function useExercisesController() {
     [allExercises, equipment, exerciseType, muscleGroup, search],
   );
 
+  const activeFiltersCount = useMemo(
+    () => [muscleGroup, exerciseType, equipment].filter(Boolean).length,
+    [equipment, exerciseType, muscleGroup],
+  );
+
   const pendingSyncCount = useMemo(
     () => allExercises.filter((item) => item.syncStatus === 'PENDING').length,
     [allExercises],
   );
+
+  const clearFilters = () => {
+    setMuscleGroup(undefined);
+    setExerciseType(undefined);
+    setEquipment(undefined);
+  };
 
   const createCustom = async () => {
     if (!userId) {
@@ -107,28 +122,46 @@ export function useExercisesController() {
     await createCustomExerciseOffline(userId, parsed.data);
     setCustomName('');
     setCustomDescription('');
-    setShowCreateForm(false);
+    setCreateOpen(false);
     await loadLocal();
     void syncNow();
   };
 
-  const archiveCustom = async (exerciseId: string) => {
-    await archiveCustomExerciseOffline(exerciseId);
-    await loadLocal();
-    void syncNow();
+  const confirmArchiveCustom = (exercise: LocalExerciseRecord) => {
+    Alert.alert(
+      'Archivar ejercicio',
+      `Se ocultará "${exercise.name}" de la biblioteca. Las sesiones previas conservan su historial.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Archivar',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              await archiveCustomExerciseOffline(exercise.id);
+              setSelectedExercise(null);
+              await loadLocal();
+              void syncNow();
+            })();
+          },
+        },
+      ],
+    );
   };
 
   return {
     loading,
     syncing,
     exercises: filteredExercises,
-    totalCount: allExercises.length,
+    activeFiltersCount,
     pendingSyncCount,
     search,
     muscleGroup,
     exerciseType,
     equipment,
-    showCreateForm,
+    filtersOpen,
+    selectedExercise,
+    createOpen,
     customName,
     customPrimaryMuscle,
     customType,
@@ -139,14 +172,17 @@ export function useExercisesController() {
     setMuscleGroup,
     setExerciseType,
     setEquipment,
-    setShowCreateForm,
+    setFiltersOpen,
+    setSelectedExercise,
+    setCreateOpen,
     setCustomName,
     setCustomPrimaryMuscle,
     setCustomType,
     setCustomEquipment,
     setCustomDescription,
+    clearFilters,
     createCustom,
-    archiveCustom,
+    confirmArchiveCustom,
     syncNow,
   };
 }

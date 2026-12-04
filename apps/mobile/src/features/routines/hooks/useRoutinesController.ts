@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
 import {
   CreateRoutineRequestSchema,
   DEFAULT_EXERCISES_CATALOG,
@@ -7,21 +8,23 @@ import {
 import { useAuthStore } from '@/features/auth';
 import {
   type LocalRoutineRecord,
-  activateRoutineOffline,
-  archiveRoutineOffline,
   createRoutineOffline,
   listRoutinesLocal,
   seedDefaultRoutineTemplatesOffline,
 } from '../data/routines.local';
 import { syncRoutinesWithServer } from '../data/routines.remote';
 
+export type RoutinesTab = 'mine' | 'templates';
+
 export function useRoutinesController() {
+  const router = useRouter();
   const userId = useAuthStore((state) => state.user?.id ?? '');
   const [routines, setRoutines] = useState<LocalRoutineRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [activeTab, setActiveTab] = useState<RoutinesTab>('mine');
 
-  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [newDayName, setNewDayName] = useState('Día 1: Entrenamiento A');
   const [formError, setFormError] = useState<string | null>(null);
@@ -30,7 +33,6 @@ export function useRoutinesController() {
     if (!userId) {
       return;
     }
-    setLoading(true);
     try {
       await seedDefaultRoutineTemplatesOffline();
       const rows = await listRoutinesLocal(userId);
@@ -50,11 +52,17 @@ export function useRoutinesController() {
       const rows = await listRoutinesLocal(userId);
       setRoutines(rows);
     } catch {
-      // Offline: las rutinas siguen disponibles en SQLite.
+      // Offline: continúa operando desde SQLite.
     } finally {
       setSyncing(false);
     }
   }, [userId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadLocal();
+    }, [loadLocal]),
+  );
 
   useEffect(() => {
     void loadLocal().then(() => syncNow());
@@ -67,31 +75,8 @@ export function useRoutinesController() {
   const userRoutines = useMemo(() => routines.filter((item) => !item.isTemplate), [routines]);
   const templates = useMemo(() => routines.filter((item) => item.isTemplate), [routines]);
 
-  const cloneTemplate = async (template: LocalRoutineRecord) => {
-    if (!userId) {
-      return;
-    }
-    await createRoutineOffline(userId, {
-      name: `${template.name} (Personal)`,
-      description: template.description,
-      setActive: activeRoutine === null,
-      days: template.days.map((day) => ({
-        name: day.name,
-        orderIndex: day.orderIndex,
-        exercises: day.exercises.map((exercise) => ({
-          exerciseId: exercise.exerciseId,
-          orderIndex: exercise.orderIndex,
-          targetSets: exercise.targetSets,
-          targetRepsMin: exercise.targetRepsMin,
-          targetRepsMax: exercise.targetRepsMax,
-          restSeconds: exercise.restSeconds,
-          notes: exercise.notes,
-        })),
-      })),
-    });
-
-    await loadLocal();
-    void syncNow();
+  const openRoutine = (routineId: string) => {
+    router.push({ pathname: '/routine/[id]', params: { id: routineId } });
   };
 
   const createQuickRoutine = async () => {
@@ -131,45 +116,31 @@ export function useRoutinesController() {
       return;
     }
 
-    await createRoutineOffline(userId, parsed.data);
+    const created = await createRoutineOffline(userId, parsed.data);
     setNewName('');
-    setShowCreateForm(false);
+    setCreateOpen(false);
+    setActiveTab('mine');
     await loadLocal();
     void syncNow();
-  };
-
-  const activateRoutine = async (routineId: string) => {
-    if (!userId) {
-      return;
-    }
-    await activateRoutineOffline(userId, routineId);
-    await loadLocal();
-    void syncNow();
-  };
-
-  const archiveRoutine = async (routineId: string) => {
-    await archiveRoutineOffline(routineId);
-    await loadLocal();
-    void syncNow();
+    openRoutine(created.id);
   };
 
   return {
     loading,
     syncing,
-    activeRoutine,
+    activeTab,
     userRoutines,
     templates,
-    showCreateForm,
+    createOpen,
     newName,
     newDayName,
     formError,
-    setShowCreateForm,
+    setActiveTab,
+    setCreateOpen,
     setNewName,
     setNewDayName,
-    cloneTemplate,
+    openRoutine,
     createQuickRoutine,
-    activateRoutine,
-    archiveRoutine,
     syncNow,
   };
 }

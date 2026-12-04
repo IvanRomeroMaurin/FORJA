@@ -1,5 +1,5 @@
 import { HomeScreen } from '@/features/home';
 
-export default function HomeRoute() {
+export default function HomeTabRoute() {
   return <HomeScreen />;
 }
