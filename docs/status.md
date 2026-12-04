@@ -10,11 +10,11 @@
 | :------------------------------------------------------- | :----: | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Monorepo, ESLint boundaries, Prettier y CI               |   ✅   | `pnpm@9.15.0` + Turborepo + `eslint-plugin-boundaries` + GitHub Actions                                                                                      |
 | Documentación, ADRs (`0001`–`0012`) y Skills             |   ✅   | `AGENTS.md`, `CLAUDE.md`, `docs/*`, 12 ADRs y 9 skills en `.claude/skills/` (`skills-lock.json`)                                                             |
-| Dominio compartido (`@forja/domain`)                     |   🟡   | Enums base, `kg/lb`, `km/mi`, `generateUuidV7`, utilidades biométricas, 1RM, volumen efectivo y contratos Zod de Health, Auth y Perfil                       |
+| Dominio compartido (`@forja/domain`)                     |   ✅   | Enums, `kg/lb`, `km/mi`, `generateUuidV7`, utilidades biométricas, 1RM, volumen efectivo, fórmulas metabólicas (TMB/TDEE/METs/pasos), PRs y contratos M1     |
 | Backend API (`@forja/api`) — Monolito Modular            |   🟡   | Base + `modules/health`, `modules/auth` (Argon2id + JWT + refresh rotativo con revocación por familia) y `modules/profile` (onboarding, pesos, preferencias) |
 | Base de datos local (`docker-compose` + `scripts/db.sh`) |   ✅   | `forja-postgres` (PG 16) levantado, migración `0000` (5 tablas de Módulo 1) aplicada, permisos `forja_app` verificados y `db/schema.generated.sql` al día    |
-| App Mobile (`@forja/mobile`)                             |   🟡   | Arquitectura `app → features → shared` verificada por ESLint (`HomeScreen` + `useHomeController`), NativeWind, Drizzle/Expo SQLite, SecureStore y `eas.json` |
-| Módulo 1 — Auth y Perfil Biométrico                      |   🟡   | Backend API + `@forja/domain` + migración PG completos y verificados E2E; pendiente integración de pantallas/flujo en `apps/mobile`                          |
+| App Mobile (`@forja/mobile`)                             |   🟡   | `app → features → shared`, cliente HTTP autenticado con refresh single-flight (`SecureStore`), features `auth`, `profile` (onboarding/pesos/prefs) y `home`  |
+| Módulo 1 — Auth y Perfil Biométrico                      |   🟡   | `@forja/domain` + `apps/api` (verificado E2E en PG 16) + `apps/mobile` (pantallas y refresh client testeados); pendiente smoke test interactivo en emulador  |
 | Módulo 2 — Biblioteca de Ejercicios                      |   ⬜   | Pendiente                                                                                                                                                    |
 | Módulo 3 — Gestión de Rutinas                            |   ⬜   | Pendiente                                                                                                                                                    |
 | Módulo 4 — Ejecución en Vivo (Modo Gym)                  |   ⬜   | Pendiente                                                                                                                                                    |
@@ -53,17 +53,19 @@ Leyenda: ✅ Completo y verificado · 🟡 En progreso / base lista · ⬜ Pendi
 - Conversiones puras `kgToLb`, `lbToKg`, `kmToMi`, `miToKm` en `src/utils/units.ts`.
 - Generador `generateUuidV7` (RFC 9562 con orden monotónico intra-milisegundo) en `src/utils/uuid.ts`.
 - Constantes y utilidades biométricas puras (`isValidCalendarDate`, `calculateAgeYears`) en `src/utils/biometrics.ts`.
-- Cálculos `estimateOneRepMax` (Epley) y `calculateEffectiveSetVolume` (excluyendo `CALENTAMIENTO`) en `src/calculations/strength.ts`.
+- Cálculos de fuerza `estimateOneRepMax` (Epley) y `calculateEffectiveSetVolume` (excluyendo `CALENTAMIENTO`) en `src/calculations/strength.ts`.
+- Fórmulas metabólicas en `src/calculations/metabolic.ts`: TMB (Mifflin-St Jeor), TDEE, calorías de musculación por RPE (`3.5 / 5.0 / 6.0` MET), calorías/velocidad/ritmo de cardio en las 5 disciplinas y distancia/calorías por pasos.
+- Detección y recálculo puro de récords personales (`MAX_WEIGHT` y `MAX_ESTIMATED_1RM`, excluyendo `CALENTAMIENTO`) en `src/calculations/personal-records.ts`.
 - Contratos Zod: `HealthResponseSchema`, `auth.schema.ts` y `profile.schema.ts`.
 
 **Cómo se verificó:**
 
 - `pnpm run build` generó `dist/index.js` (CJS), `dist/index.mjs` (ESM) y `dist/index.d.ts` vía `tsup`.
-- `pnpm run test` ejecutó `tests/domain/units.spec.ts` (3), `tests/domain/strength.spec.ts` (3), `tests/domain/uuid.spec.ts` (4), `tests/domain/biometrics.spec.ts` (5) y `tests/domain/module1-entities.spec.ts` (2) — 17/17 verdes.
+- `pnpm run test` ejecutó 7 suites de dominio (26 tests verdes: `units`, `strength`, `uuid`, `biometrics`, `metabolic`, `personal-records`, `module1-entities`).
 
 **Pendiente / no verificado:**
 
-- Fórmulas metabólicas (TMB, METs por disciplina de cardio, calorías por pasos y musculación), detección de PRs y contratos Zod de los módulos 2–6.
+- Contratos Zod de los módulos 2–6 (a medida que arranque cada módulo).
 
 ### Backend API (`apps/api`) — Monolito Modular
 
@@ -84,21 +86,24 @@ Leyenda: ✅ Completo y verificado · 🟡 En progreso / base lista · ⬜ Pendi
 
 **Pendiente / no verificado:**
 
-- Fórmulas metabólicas (TMB/METs/calorías) en `@forja/domain` y pantallas/flujo de Auth + Onboarding + Perfil en `apps/mobile`.
 - Módulos 2–6 en `apps/api` y tests automatizados de integración en `tests/integration/`.
 
 ### App Mobile (`apps/mobile`)
 
 - Arquitectura `app → features → shared` verificada en `error` por `eslint-plugin-boundaries` ([ADR-0012](./decisions/0012-arquitectura-mobile-app-features-shared.md)).
-- Infraestructura en `src/shared/` (`api/`, `db/`, `storage/`, `ui/`, `hooks/`, `lib/`) + `eas.json` configurado para `.apk` Android.
-- Feature de referencia inicial `src/features/home/` (`HomeScreen` + `useHomeController` consumiendo `@forja/domain`, expuesta solo vía `index.ts`) montada desde `src/app/index.tsx` (Thin Shell).
+- Infraestructura en `src/shared/`: cliente HTTP autenticado con refresh automático single-flight (`client.ts` + `authenticated-client.ts`), `authTokenStorage` (`expo-secure-store`), primitivas UI (`PrimaryButton`, `TextField`, `OptionChipGroup`), `db/`, `query-client.ts` y `eas.json`.
+- Features implementadas:
+  - `src/features/auth/` (`AuthScreen`, `useAuthController`, `useAuthBootstrap`, `useAuthStore`, `auth.remote.ts`, `auth.session.ts`).
+  - `src/features/profile/` (`OnboardingScreen`, `ProfileScreen`, `useOnboardingController`, `useProfileController`, `profile.remote.ts`).
+  - `src/features/home/` (`HomeScreen`, `useHomeController`).
+- Rutas Thin Shell en `src/app/`: `_layout.tsx` (con `AuthNavigationGate`), `index.tsx`, `auth.tsx`, `onboarding.tsx` y `profile.tsx`.
 
 **Cómo se verificó:**
 
-- `pnpm --filter @forja/mobile typecheck` → exit code `0`.
-- `pnpm run test` ejecutó `tests/mobile/api-client.spec.ts` (1/1 verde).
+- `pnpm run lint` (0 errores/warnings en fronteras mobile), `pnpm --filter @forja/mobile typecheck` → exit code `0`.
+- `pnpm run test` ejecutó `tests/mobile/api-client.spec.ts` (1), `tests/mobile/authenticated-client.spec.ts` (2, incluyendo single-flight refresh y expiración) y `tests/mobile/auth-store.spec.ts` (1) — 4/4 verdes.
 
 **Pendiente / no verificado:**
 
-- Arranque interactivo de Metro (`pnpm run dev:mobile`) y renderizado en emulador/dispositivo físico Android.
-- Generación de primera migración local SQLite (`pnpm --filter @forja/mobile db:generate`).
+- Arranque interactivo de Metro (`pnpm run dev:mobile`) y verificación visual/manual del flujo Auth → Onboarding → Perfil en emulador o dispositivo físico Android.
+- Generación de primera migración local SQLite (`pnpm --filter @forja/mobile db:generate`) y cola offline (Fase 2 / Módulo 0).

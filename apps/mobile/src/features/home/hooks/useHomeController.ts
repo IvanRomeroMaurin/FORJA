@@ -1,13 +1,15 @@
+import { useRouter } from 'expo-router';
 import { CARDIO_DISCIPLINES, estimateOneRepMax } from '@forja/domain';
+import { useAuthStore } from '@/features/auth';
 
-export interface HomeSummaryState {
-  cardioDisciplinesCount: number;
-  sampleOneRepMaxKg: number;
-}
+export function useHomeController() {
+  const router = useRouter();
+  const user = useAuthStore((state) => state.user);
 
-export function useHomeController(): HomeSummaryState {
   return {
+    userEmail: user?.email ?? null,
     cardioDisciplinesCount: CARDIO_DISCIPLINES.length,
     sampleOneRepMaxKg: estimateOneRepMax(100, 5),
+    openProfile: () => router.push('/profile'),
   };
 }
