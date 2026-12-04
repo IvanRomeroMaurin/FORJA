@@ -6,20 +6,20 @@
 
 ## Resumen por área
 
-| Área                                                     | Estado | Notas                                                                                                                                                                                     |
-| :------------------------------------------------------- | :----: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Monorepo, ESLint boundaries, Prettier y CI               |   ✅   | `pnpm@9.15.0` + Turborepo + `eslint-plugin-boundaries` + GitHub Actions                                                                                                                   |
-| Documentación, ADRs (`0001`–`0012`) y Skills             |   ✅   | `AGENTS.md`, `CLAUDE.md`, `docs/*`, 12 ADRs y 9 skills en `.claude/skills/` (`skills-lock.json`)                                                                                          |
-| Dominio compartido (`@forja/domain`)                     |   ✅   | Enums, `kg/lb`, `km/mi`, `generateUuidV7`, biometría, 1RM, volumen efectivo, metabólicas, PRs, 64 ejercicios, 3 plantillas de rutinas y contratos M1–M4                                   |
-| Backend API (`@forja/api`) — Monolito Modular            |   🟡   | Base + `health`, `auth`, `profile`, `exercises`, `routines` y `workouts` (sesiones idempotentes, calorías por RPE, recálculo de PRs en create/edit/delete)                                |
-| Base de datos local (`docker-compose` + `scripts/db.sh`) |   ✅   | `forja-postgres` (PG 16) levantado, migraciones `0000`–`0004` (17 tablas) aplicadas, seed (64 ejercicios + 3 plantillas) y `db/schema.generated.sql` al día                               |
-| App Mobile (`@forja/mobile`)                             |   🟡   | Expo SDK 58, `app → features → shared`, SQLite `0000`–`0003` + `sync_queue`, UI atlética dark + esmeralda (`#10B981`), tabs, editor de rutinas y Modo Gym vivo                            |
-| Módulo 1 — Auth y Perfil Biométrico                      |   ✅   | `@forja/domain` + `apps/api` (E2E en PG 16) + `apps/mobile` (verificado en Android real con Expo Go SDK 58; rediseñado en UI dark esmeralda)                                              |
-| Módulo 2 — Biblioteca de Ejercicios                      |   ✅   | Catálogo de 64 ejercicios + PG `0001`/seed + API E2E + SQLite offline + búsqueda, `BottomSheet` de filtros/detalle y creación custom en mobile                                            |
-| Módulo 3 — Gestión de Rutinas                            |   ✅   | 3 plantillas + PG `0002`/seed + API E2E + SQLite `0001` offline + pantalla `RoutineDetailScreen` con días, ejercicios resueltos y editor offline completo                                 |
-| Módulo 4 — Ejecución en Vivo (Modo Gym)                  |   🟡   | `@forja/domain` + PG `0003` + API E2E (15 aserciones) + SQLite `0002` + `LiveWorkoutScreen`/`WorkoutDetailScreen` offline; pendiente prueba física en modo avión                          |
-| Módulo 5 — Actividad Diaria y Cardio                     |   🟡   | Probado OK en teléfono (Expo Go). Pendiente GPS en segundo plano y Health Connect (se hacen juntos con el APK)                                                                            |
-| Módulo 6 — Dashboard, Historial y Progreso               |   🟡   | `@forja/domain` (racha, resumen semanal, evolución) + tab Historial + pantalla Progreso + racha en `Hoy`, todo offline desde SQLite; sin migraciones ni API; pendiente prueba en teléfono |
+| Área                                                     | Estado | Notas                                                                                                                                                            |
+| :------------------------------------------------------- | :----: | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monorepo, ESLint boundaries, Prettier y CI               |   ✅   | `pnpm@9.15.0` + Turborepo + `eslint-plugin-boundaries` + GitHub Actions                                                                                          |
+| Documentación, ADRs (`0001`–`0012`) y Skills             |   ✅   | `AGENTS.md`, `CLAUDE.md`, `docs/*`, 12 ADRs y 9 skills en `.claude/skills/` (`skills-lock.json`)                                                                 |
+| Dominio compartido (`@forja/domain`)                     |   ✅   | Enums, `kg/lb`, `km/mi`, `generateUuidV7`, biometría, 1RM, volumen efectivo, metabólicas, PRs, 64 ejercicios, 3 plantillas de rutinas y contratos M1–M4          |
+| Backend API (`@forja/api`) — Monolito Modular            |   🟡   | Base + `health`, `auth`, `profile`, `exercises`, `routines` y `workouts` (sesiones idempotentes, calorías por RPE, recálculo de PRs en create/edit/delete)       |
+| Base de datos local (`docker-compose` + `scripts/db.sh`) |   ✅   | `forja-postgres` (PG 16) levantado, migraciones `0000`–`0004` (17 tablas) aplicadas, seed (64 ejercicios + 3 plantillas) y `db/schema.generated.sql` al día      |
+| App Mobile (`@forja/mobile`)                             |   🟡   | Expo SDK 58, `app → features → shared`, SQLite `0000`–`0003` + `sync_queue`, UI atlética dark + esmeralda (`#10B981`), tabs, editor de rutinas y Modo Gym vivo   |
+| Módulo 1 — Auth y Perfil Biométrico                      |   ✅   | `@forja/domain` + `apps/api` (E2E en PG 16) + `apps/mobile` (verificado en Android real con Expo Go SDK 58; rediseñado en UI dark esmeralda)                     |
+| Módulo 2 — Biblioteca de Ejercicios                      |   ✅   | Catálogo de 64 ejercicios + PG `0001`/seed + API E2E + SQLite offline + búsqueda, `BottomSheet` de filtros/detalle y creación custom en mobile                   |
+| Módulo 3 — Gestión de Rutinas                            |   ✅   | 3 plantillas + PG `0002`/seed + API E2E + SQLite `0001` offline + pantalla `RoutineDetailScreen` con días, ejercicios resueltos y editor offline completo        |
+| Módulo 4 — Ejecución en Vivo (Modo Gym)                  |   🟡   | `@forja/domain` + PG `0003` + API E2E (15 aserciones) + SQLite `0002` + `LiveWorkoutScreen`/`WorkoutDetailScreen` offline; pendiente prueba física en modo avión |
+| Módulo 5 — Actividad Diaria y Cardio                     |   🟡   | Probado OK en teléfono (Expo Go). Pendiente GPS en segundo plano y Health Connect (se hacen juntos con el APK)                                                   |
+| Módulo 6 — Dashboard, Historial y Progreso               |   ✅   | `@forja/domain` + tab Historial + pantalla Progreso + racha en `Hoy`, offline desde SQLite; probado OK en teléfono (Expo Go)                                     |
 
 Leyenda: ✅ Completo y verificado · 🟡 En progreso / base lista · ⬜ Pendiente
 
@@ -128,7 +128,7 @@ Leyenda: ✅ Completo y verificado · 🟡 En progreso / base lista · ⬜ Pendi
 
 **Pendiente / no verificado:**
 
-- Módulo 6 en el teléfono: nada de la UI de racha, historial y progreso se probó en un dispositivo (solo typecheck, lint, tests de dominio y bundle Hermes `.hbc`).
+- Módulo 6 probado en el teléfono (Expo Go): racha, resumen semanal, historial semana/mes y progreso OK.
 - El historial y la racha se recargan al volver a enfocar la pantalla: cargar pasos en `Hoy` no actualiza la racha hasta el próximo foco.
 - Decisión acordada: GPS (en segundo plano con `expo-task-manager`) y Health Connect se implementan juntos en la etapa del Development Build / `.apk`, no antes.
 - GPS en cardio en vivo no se implementó: la distancia se ingresa a mano al finalizar. GPS en segundo plano y Health Connect requieren Development Build / `.apk`; `data/health-steps.ts` deja la interfaz `StepReader` lista pero hoy devuelve "no disponible".
