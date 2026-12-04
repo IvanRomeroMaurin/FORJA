@@ -13,3 +13,4 @@ export * from './contracts/auth.schema';
 export * from './contracts/profile.schema';
 export * from './contracts/exercises.schema';
 export * from './contracts/routines.schema';
+export * from './contracts/workouts.schema';

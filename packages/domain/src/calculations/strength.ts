@@ -36,3 +36,22 @@ export function calculateEffectiveSetVolume(set: StrengthSetMetricsInput): numbe
   }
   return Math.round(set.weightKg * set.reps * 100) / 100;
 }
+
+export interface SessionSetVolumeInput extends StrengthSetMetricsInput {
+  completed: boolean;
+}
+
+/**
+ * Suma el volumen efectivo total (kg) de todas las series completadas de una sesión,
+ * excluyendo automáticamente las series de CALENTAMIENTO.
+ */
+export function calculateSessionEffectiveVolume(sets: readonly SessionSetVolumeInput[]): number {
+  let total = 0;
+  for (const set of sets) {
+    if (!set.completed) {
+      continue;
+    }
+    total += calculateEffectiveSetVolume(set);
+  }
+  return Math.round(total * 100) / 100;
+}
