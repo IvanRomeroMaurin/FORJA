@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { DEFAULT_EXERCISES_CATALOG } from '@forja/domain';
+import { buildPgPoolConfig } from './pg-pool.config';
 import { exerciseSecondaryMuscles, exercises } from './schema';
 
 async function seedExercises(): Promise<void> {
@@ -11,7 +12,7 @@ async function seedExercises(): Promise<void> {
     throw new Error('Definí DATABASE_URL para ejecutar el seed de ejercicios.');
   }
 
-  const pool = new Pool({ connectionString });
+  const pool = new Pool(buildPgPoolConfig(connectionString));
   const db = drizzle(pool);
 
   try {

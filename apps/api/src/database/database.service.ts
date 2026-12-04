@@ -2,6 +2,7 @@ import { Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { loadApiEnv } from '../config/env.schema';
+import { buildPgPoolConfig } from './pg-pool.config';
 import * as schema from './schema';
 import { type DrizzleDb, type DrizzleTx, transaccionEnCurso } from './transaccion-en-curso';
 
@@ -17,7 +18,7 @@ export class DatabaseService implements OnApplicationShutdown {
 
   constructor() {
     const env = loadApiEnv();
-    this.pool = new Pool({ connectionString: env.DATABASE_URL });
+    this.pool = new Pool(buildPgPoolConfig(env.DATABASE_URL, env.DATABASE_SSL));
     this.rootDb = drizzle(this.pool, { schema });
   }
 

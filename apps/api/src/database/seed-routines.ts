@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { DEFAULT_ROUTINE_TEMPLATES } from '@forja/domain';
+import { buildPgPoolConfig } from './pg-pool.config';
 import { routineDayExercises, routineDays, routines } from './schema';
 
 async function seedRoutineTemplates(): Promise<void> {
@@ -11,7 +12,7 @@ async function seedRoutineTemplates(): Promise<void> {
     throw new Error('Definí DATABASE_URL para ejecutar el seed de plantillas de rutinas.');
   }
 
-  const pool = new Pool({ connectionString });
+  const pool = new Pool(buildPgPoolConfig(connectionString));
   const db = drizzle(pool);
 
   try {

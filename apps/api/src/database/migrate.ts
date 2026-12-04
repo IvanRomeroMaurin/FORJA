@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
+import { buildPgPoolConfig } from './pg-pool.config';
 
 async function runMigrations(): Promise<void> {
   const migrationsFolder = resolve(__dirname, '../../drizzle');
@@ -19,7 +20,7 @@ async function runMigrations(): Promise<void> {
     throw new Error('Definí DATABASE_MIGRATION_URL (o DATABASE_URL) antes de correr migraciones.');
   }
 
-  const pool = new Pool({ connectionString });
+  const pool = new Pool(buildPgPoolConfig(connectionString));
   try {
     const db = drizzle(pool);
     await migrate(db, { migrationsFolder });

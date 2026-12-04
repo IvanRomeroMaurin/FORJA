@@ -1,0 +1,41 @@
+# Configuración de despliegue en Fly.io para @forja/api.
+# Si el nombre `forja-api` ya está ocupado en Fly.io, cambialo antes de ejecutar `fly apps create`.
+
+app = "forja-api-huayra"
+primary_region = "gru"
+# Swap gratis en Fly.io: da colchón ante picos de memoria de Argon2id en una VM de 256 MB.
+swap_size_mb = 256
+
+[build]
+  dockerfile = "Dockerfile"
+
+[deploy]
+  # Corre antes de levantar la nueva versión HTTP, usando DATABASE_MIGRATION_URL si está definida.
+  release_command = "sh -c 'node dist/database/migrate.js && node dist/database/seed-exercises.js && node dist/database/seed-routines.js'"
+
+[env]
+  NODE_ENV = "production"
+  API_HOST = "0.0.0.0"
+  PORT = "3000"
+  NODE_OPTIONS = "--max-old-space-size=160"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "15s"
+    method = "GET"
+    path = "/api/v1/health/live"
+
+[[vm]]
+  # Máquina más chica disponible en Fly.io (shared-cpu-1x / 256 MB).
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1
