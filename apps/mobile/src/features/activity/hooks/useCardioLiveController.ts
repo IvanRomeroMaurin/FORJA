@@ -10,13 +10,27 @@ import {
   elapsedSecondsOf,
   getActiveCardioSessionLocal,
   persistCardioSessionLocal,
+  readCardioGpsProgress,
+  resetCardioGpsAnchor,
   setCardioClockPaused,
   startLiveCardioOffline,
   toggleCardioInterval,
 } from '../data/activity.local';
 import type { LocalCardioSessionRecord } from '../data/activity.types';
 import { syncPendingActivity } from '../data/activity.remote';
-import { distanceFromDisplay, paceForUnit, speedForUnit } from './activity-format';
+import {
+  type GpsStartResult,
+  isGpsTrackingActive,
+  startGpsTracking,
+  stopGpsTracking,
+} from '../data/gps-tracking';
+import { isGpsSignalFresh } from '../store/gps-track';
+import {
+  distanceFromDisplay,
+  distanceToDisplay,
+  paceForUnit,
+  speedForUnit,
+} from './activity-format';
 import { useActivityProfile } from './useActivityProfile';
 
 export function useCardioLiveController() {
@@ -28,6 +42,11 @@ export function useCardioLiveController() {
 
   const [discipline, setDiscipline] = useState<CardioDiscipline>('TROTE');
   const [effortMetersInput, setEffortMetersInput] = useState('');
+
+  const [useGps, setUseGps] = useState(true);
+  const [gpsResult, setGpsResult] = useState<GpsStartResult | null>(null);
+  const [gpsMeters, setGpsMeters] = useState(0);
+  const [gpsLastTs, setGpsLastTs] = useState<number | null>(null);
 
   const [finishOpen, setFinishOpen] = useState(false);
   const [distanceInput, setDistanceInput] = useState('');
@@ -48,6 +67,15 @@ export function useCardioLiveController() {
       setSession(active);
       if (active) {
         setDiscipline(active.discipline);
+        setGpsMeters(active.gpsDistanceMeters);
+        // Si el sistema mató el servicio mientras la app estaba cerrada, lo reactivamos al volver.
+        if (active.gpsEnabled) {
+          void isGpsTrackingActive().then((running) => {
+            if (!running) {
+              void startGpsTracking().then(setGpsResult);
+            }
+          });
+        }
       }
       setLoading(false);
     });
@@ -68,21 +96,29 @@ export function useCardioLiveController() {
 
   const start = useCallback(async () => {
     const meters = parseDecimalInput(effortMetersInput);
+    const gps = useGps ? await startGpsTracking() : null;
+    setGpsResult(gps);
     const created = await startLiveCardioOffline({
       userId,
       discipline,
       bodyWeightKg,
       effortMeters: meters !== null && meters > 0 ? Math.round(meters) : null,
+      gpsEnabled: gps === 'STARTED',
     });
+    setGpsMeters(0);
+    setGpsLastTs(null);
     setNowMs(Date.now());
     setSession(created);
-  }, [userId, discipline, bodyWeightKg, effortMetersInput]);
+  }, [userId, discipline, bodyWeightKg, effortMetersInput, useGps]);
 
   const togglePause = useCallback(() => {
     if (!session) {
       return;
     }
     commit(setCardioClockPaused(session, session.clockResumedAt !== null, Date.now()));
+    if (session.gpsEnabled) {
+      void resetCardioGpsAnchor(session.id);
+    }
   }, [session, commit]);
 
   const toggleInterval = useCallback(() => {
@@ -98,10 +134,37 @@ export function useCardioLiveController() {
       ? Math.max(0, elapsedSeconds - session.openIntervalStartSeconds)
       : 0;
 
+  // La tarea de ubicación escribe en SQLite aunque la UI no esté viva; acá solo leemos el avance.
+  const gpsPollTick = Math.floor(nowMs / 2000);
+  useEffect(() => {
+    if (!session?.gpsEnabled) {
+      return;
+    }
+    void readCardioGpsProgress(session.id).then((progress) => {
+      if (progress) {
+        setGpsMeters(progress.distanceMeters);
+        setGpsLastTs(progress.lastTimestampMs);
+      }
+    });
+  }, [session?.id, session?.gpsEnabled, gpsPollTick]);
+
+  const gpsDistanceKm = session?.gpsEnabled ? gpsMeters / 1000 : null;
+
+  // Lo que el usuario escribe a mano gana sobre el GPS; sin nada escrito, vale el GPS.
   const distanceKm = useMemo(() => {
     const value = parseDecimalInput(distanceInput);
-    return value !== null && value >= 0 ? distanceFromDisplay(value, distanceUnit) : null;
-  }, [distanceInput, distanceUnit]);
+    if (value !== null && value >= 0) {
+      return distanceFromDisplay(value, distanceUnit);
+    }
+    return gpsDistanceKm !== null && gpsDistanceKm > 0 ? gpsDistanceKm : null;
+  }, [distanceInput, distanceUnit, gpsDistanceKm]);
+
+  const openFinish = useCallback(() => {
+    if (distanceInput.trim() === '' && gpsDistanceKm !== null && gpsDistanceKm > 0) {
+      setDistanceInput(String(distanceToDisplay(gpsDistanceKm, distanceUnit)));
+    }
+    setFinishOpen(true);
+  }, [distanceInput, gpsDistanceKm, distanceUnit]);
 
   const liveMetrics = useMemo(() => {
     if (!session || elapsedSeconds < 1) {
@@ -130,6 +193,7 @@ export function useCardioLiveController() {
     };
     setFinishing(true);
     try {
+      await stopGpsTracking();
       const completed = await completeLiveCardioOffline(input);
       void syncPendingActivity().catch(() => undefined);
       router.replace({ pathname: '/cardio/[id]', params: { id: completed.id } });
@@ -149,7 +213,9 @@ export function useCardioLiveController() {
         text: 'Descartar',
         style: 'destructive',
         onPress: () => {
-          void discardActiveCardioLocal(session.id).then(() => router.back());
+          void stopGpsTracking()
+            .then(() => discardActiveCardioLocal(session.id))
+            .then(() => router.back());
         },
       },
     ]);
@@ -159,6 +225,10 @@ export function useCardioLiveController() {
     session,
     loading,
     discipline,
+    useGps,
+    gpsResult,
+    gpsSignal: session?.gpsEnabled ? isGpsSignalFresh(gpsLastTs, nowMs) : null,
+    liveDistanceKm: distanceKm,
     effortMetersInput,
     distanceUnit,
     running,
@@ -174,8 +244,10 @@ export function useCardioLiveController() {
     finishing,
     setDiscipline,
     setEffortMetersInput,
+    openFinish,
     setFinishOpen,
     setDistanceInput,
+    setUseGps,
     setRpe,
     setNotes,
     start,

@@ -11,13 +11,43 @@
       "package": "com.huayralabs.forja",
       "adaptiveIcon": {
         "backgroundColor": "#0F172A"
-      }
+      },
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.health.READ_STEPS"
+      ]
     },
     "ios": {
       "bundleIdentifier": "com.huayralabs.forja",
       "supportsTablet": false
     },
-    "plugins": ["expo-router", "expo-secure-store", "expo-sqlite", "expo-status-bar"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sqlite",
+      "expo-status-bar",
+      [
+        "expo-location",
+        {
+          "isAndroidForegroundServiceEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false,
+          "locationAlwaysAndWhenInUsePermission": "Forja usa tu ubicación para medir la distancia de tus sesiones de cardio.",
+          "locationWhenInUsePermission": "Forja usa tu ubicación para medir la distancia de tus sesiones de cardio."
+        }
+      ],
+      "react-native-health-connect",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ]
+    ],
     "experiments": {
       "typedRoutes": true
     }

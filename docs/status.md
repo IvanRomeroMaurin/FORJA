@@ -13,12 +13,12 @@
 | Dominio compartido (`@forja/domain`)                     |   ✅   | Enums, `kg/lb`, `km/mi`, `generateUuidV7`, biometría, 1RM, volumen efectivo, metabólicas, PRs, 64 ejercicios, 3 plantillas de rutinas y contratos M1–M4          |
 | Backend API (`@forja/api`) — Monolito Modular            |   🟡   | Base + `health`, `auth`, `profile`, `exercises`, `routines` y `workouts` (sesiones idempotentes, calorías por RPE, recálculo de PRs en create/edit/delete)       |
 | Base de datos local (`docker-compose` + `scripts/db.sh`) |   ✅   | `forja-postgres` (PG 16) levantado, migraciones `0000`–`0004` (17 tablas) aplicadas, seed (64 ejercicios + 3 plantillas) y `db/schema.generated.sql` al día      |
-| App Mobile (`@forja/mobile`)                             |   🟡   | Expo SDK 58, `app → features → shared`, SQLite `0000`–`0003` + `sync_queue`, UI atlética dark + esmeralda (`#10B981`), tabs, editor de rutinas y Modo Gym vivo   |
+| App Mobile (`@forja/mobile`)                             |   🟡   | Expo SDK 58, `app → features → shared`, SQLite `0000`–`0004` + `sync_queue`, UI atlética dark + esmeralda (`#10B981`), tabs, editor de rutinas y Modo Gym vivo   |
 | Módulo 1 — Auth y Perfil Biométrico                      |   ✅   | `@forja/domain` + `apps/api` (E2E en PG 16) + `apps/mobile` (verificado en Android real con Expo Go SDK 58; rediseñado en UI dark esmeralda)                     |
 | Módulo 2 — Biblioteca de Ejercicios                      |   ✅   | Catálogo de 64 ejercicios + PG `0001`/seed + API E2E + SQLite offline + búsqueda, `BottomSheet` de filtros/detalle y creación custom en mobile                   |
 | Módulo 3 — Gestión de Rutinas                            |   ✅   | 3 plantillas + PG `0002`/seed + API E2E + SQLite `0001` offline + pantalla `RoutineDetailScreen` con días, ejercicios resueltos y editor offline completo        |
 | Módulo 4 — Ejecución en Vivo (Modo Gym)                  |   🟡   | `@forja/domain` + PG `0003` + API E2E (15 aserciones) + SQLite `0002` + `LiveWorkoutScreen`/`WorkoutDetailScreen` offline; pendiente prueba física en modo avión |
-| Módulo 5 — Actividad Diaria y Cardio                     |   🟡   | Probado OK en teléfono (Expo Go). Pendiente GPS en segundo plano y Health Connect (se hacen juntos con el APK)                                                   |
+| Módulo 5 — Actividad Diaria y Cardio                     |   🟡   | Probado OK en Expo Go. GPS en segundo plano y Health Connect implementados en código y config; pendiente probarlos en un Development Build / APK                 |
 | Módulo 6 — Dashboard, Historial y Progreso               |   ✅   | `@forja/domain` + tab Historial + pantalla Progreso + racha en `Hoy`, offline desde SQLite; probado OK en teléfono (Expo Go)                                     |
 
 Leyenda: ✅ Completo y verificado · 🟡 En progreso / base lista · ⬜ Pendiente
@@ -119,7 +119,7 @@ Leyenda: ✅ Completo y verificado · 🟡 En progreso / base lista · ⬜ Pendi
 
 **Cómo se verificó:**
 
-- `pnpm --filter @forja/mobile db:generate` generó las migraciones SQLite embebibles `0000`–`0003` + `migrations.js`.
+- `pnpm --filter @forja/mobile db:generate` generó las migraciones SQLite embebibles `0000`–`0004` + `migrations.js`.
 - `pnpm run lint` (0 errores/warnings en fronteras mobile), `pnpm run format:check` → exit code `0`, `pnpm run typecheck` → exit code `0`, `pnpm run build` → exit code `0`.
 - `pnpm run test` ejecutó 29 suites / 143 tests verdes (incluyendo los tests mobile `api-client`, `authenticated-client`, `auth-store`, `sync-engine`, `cardio-clock`, `activity-helpers` y `calendar-cells`).
 - Las migraciones SQLite `0000`–`0003` se aplicaron en orden sobre un SQLite en memoria con `PRAGMA foreign_keys = ON`: el borrado de una sesión elimina sus intervalos y el índice único `(user_id, date)` de pasos rechaza duplicados.
@@ -131,7 +131,11 @@ Leyenda: ✅ Completo y verificado · 🟡 En progreso / base lista · ⬜ Pendi
 - Módulo 6 probado en el teléfono (Expo Go): racha, resumen semanal, historial semana/mes y progreso OK.
 - El historial y la racha se recargan al volver a enfocar la pantalla: cargar pasos en `Hoy` no actualiza la racha hasta el próximo foco.
 - Decisión acordada: GPS (en segundo plano con `expo-task-manager`) y Health Connect se implementan juntos en la etapa del Development Build / `.apk`, no antes.
-- GPS en cardio en vivo no se implementó: la distancia se ingresa a mano al finalizar. GPS en segundo plano y Health Connect requieren Development Build / `.apk`; `data/health-steps.ts` deja la interfaz `StepReader` lista pero hoy devuelve "no disponible".
+- GPS en segundo plano y Health Connect están implementados pero **no se probaron en un dispositivo**: requieren Development Build / APK (no corren en Expo Go, donde la app cae a distancia y pasos manuales).
+  - GPS: `expo-location` + `expo-task-manager` como servicio en primer plano con notificación (`data/gps-tracking.ts`); la tarea se define a nivel de módulo en `app/_layout.tsx` y escribe en SQLite (migración `0004`, columnas `gps_*`) aunque la UI no esté viva. La lógica de distancia (descarte por precisión, por velocidad imposible por disciplina, ruido parado, reanclaje tras pausa) vive en `store/gps-track.ts` con tests.
+  - Se pide solo el permiso de ubicación "mientras se usa": se asume que un servicio en primer plano iniciado con la app visible sigue entregando ubicaciones con la pantalla apagada. **Es la hipótesis principal a verificar en el teléfono**; si Android lo corta, hay que sumar `ACCESS_BACKGROUND_LOCATION`.
+  - Health Connect: `react-native-health-connect` cargado con `require` protegido (`data/health-connect.ts`), permiso `READ_STEPS`, botón "Conectar Health Connect" en la carga de pasos y política en `store/health-steps-policy.ts` (no pisa una carga manual más alta).
+  - Config verificada con `expo prebuild`: el manifest generado trae los permisos de ubicación, `FOREGROUND_SERVICE_LOCATION`, `health.READ_STEPS`, el alias de rationale de Health Connect y `minSdkVersion=26`. El bundle Hermes `.hbc` sigue compilando.
 - El motor de sync recorre toda la cola con cada `flush`; un motor sin handler para un item le suma un intento fallido. Ya pasaba con rutinas, ejercicios y entrenamientos y ahora también aplica a actividad (los items se reintentan igual, solo infla `attempts`).
 - Prueba física en teléfono Android de Modo Gym en vivo en modo avión (recuperación tras matar app + sincronización de sesiones y PRs al recuperar red).
-- Cierre del MVP: Development Build / `.apk` con GPS en segundo plano y Health Connect.
+- Cierre del MVP: generar el Development Build (`eas build --profile development --platform android`), probar GPS y Health Connect en el teléfono, y luego el APK `preview`.

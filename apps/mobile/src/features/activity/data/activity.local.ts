@@ -24,6 +24,7 @@ import {
   resumeClock,
   startClock,
 } from '../store/cardio-clock';
+import { type GpsFix, applyGpsFix, resetGpsAnchor } from '../store/gps-track';
 import { estimateStepMetrics } from '../store/step-metrics';
 import type {
   LocalCardioIntervalRecord,
@@ -122,7 +123,19 @@ export async function listCompletedCardioLocal(
 export function persistCardioSessionLocal(session: LocalCardioSessionRecord): Promise<void> {
   return enqueueCardioWrite(async () => {
     const { intervals, ...columns } = session;
-    const { id: _id, createdAt: _createdAt, ...mutable } = columns;
+    // Las columnas gps_* las escribe la tarea de ubicación: pisarlas con el estado en memoria
+    // de la UI (que va por detrás) borraría recorrido ya medido.
+    const {
+      id: _id,
+      createdAt: _createdAt,
+      gpsEnabled: _gpsEnabled,
+      gpsDistanceMeters: _gpsDistance,
+      gpsLastLat: _gpsLat,
+      gpsLastLon: _gpsLon,
+      gpsLastTimestampMs: _gpsTs,
+      gpsLastAccuracyMeters: _gpsAcc,
+      ...mutable
+    } = columns;
     await localDb
       .insert(localCardioSessions)
       .values(columns)
@@ -159,11 +172,21 @@ function deriveMetrics(
   });
 }
 
+const NO_GPS = {
+  gpsEnabled: false,
+  gpsDistanceMeters: 0,
+  gpsLastLat: null,
+  gpsLastLon: null,
+  gpsLastTimestampMs: null,
+  gpsLastAccuracyMeters: null,
+} as const;
+
 export interface StartLiveCardioInput {
   userId: string;
   discipline: CardioDiscipline;
   bodyWeightKg: number | null;
   effortMeters?: number | null;
+  gpsEnabled?: boolean;
 }
 
 export async function startLiveCardioOffline(
@@ -185,6 +208,8 @@ export async function startLiveCardioOffline(
     openIntervalKind: null,
     openIntervalStartSeconds: null,
     effortMeters: input.effortMeters ?? null,
+    ...NO_GPS,
+    gpsEnabled: input.gpsEnabled ?? false,
     distanceKm: null,
     rpe: null,
     bodyWeightKgSnapshot: input.bodyWeightKg,
@@ -368,6 +393,7 @@ export async function saveManualCardioOffline(
     openIntervalKind: null,
     openIntervalStartSeconds: null,
     effortMeters: null,
+    ...NO_GPS,
     distanceKm: input.distanceKm,
     rpe: input.rpe,
     bodyWeightKgSnapshot: input.bodyWeightKg,
@@ -456,6 +482,7 @@ export async function upsertCardioFromServer(
       openIntervalKind: null,
       openIntervalStartSeconds: null,
       effortMeters: null,
+      ...NO_GPS,
       distanceKm: dto.distanceKm,
       rpe: dto.rpe,
       bodyWeightKgSnapshot: dto.bodyWeightKgSnapshot,
@@ -631,4 +658,103 @@ export async function upsertStepsFromServer(
     }
     await applyServerStepLogLocal(userId, dto);
   }
+}
+
+// ---------------------------------------------------------------------------
+// GPS (lo invoca la tarea de ubicación, posiblemente sin la UI viva)
+// ---------------------------------------------------------------------------
+
+async function getActiveGpsSessionRow(): Promise<CardioSessionRow | null> {
+  const [row] = await localDb
+    .select()
+    .from(localCardioSessions)
+    .where(
+      and(eq(localCardioSessions.status, 'IN_PROGRESS'), eq(localCardioSessions.gpsEnabled, true)),
+    )
+    .orderBy(desc(localCardioSessions.startedAt))
+    .limit(1);
+  return row ?? null;
+}
+
+/**
+ * Suma una tanda de puntos a la sesión en curso. Ignora los puntos anteriores a la última
+ * reanudación y todo lo que llegue con el cronómetro en pausa: ahí no hay recorrido que medir.
+ */
+export function applyGpsFixesToActiveSession(fixes: readonly GpsFix[]): Promise<void> {
+  return enqueueCardioWrite(async () => {
+    const row = await getActiveGpsSessionRow();
+    if (!row || row.clockResumedAt === null || fixes.length === 0) {
+      return;
+    }
+    const resumedAtMs = new Date(row.clockResumedAt).getTime();
+    let state = {
+      distanceMeters: row.gpsDistanceMeters,
+      last:
+        row.gpsLastLat !== null && row.gpsLastLon !== null && row.gpsLastTimestampMs !== null
+          ? {
+              latitude: row.gpsLastLat,
+              longitude: row.gpsLastLon,
+              accuracyMeters: row.gpsLastAccuracyMeters,
+              timestampMs: row.gpsLastTimestampMs,
+            }
+          : null,
+    };
+
+    for (const fix of [...fixes].sort((a, b) => a.timestampMs - b.timestampMs)) {
+      if (fix.timestampMs >= resumedAtMs) {
+        state = applyGpsFix(state, fix, row.discipline).state;
+      }
+    }
+
+    await localDb
+      .update(localCardioSessions)
+      .set({
+        gpsDistanceMeters: state.distanceMeters,
+        gpsLastLat: state.last?.latitude ?? null,
+        gpsLastLon: state.last?.longitude ?? null,
+        gpsLastTimestampMs: state.last?.timestampMs ?? null,
+        gpsLastAccuracyMeters: state.last?.accuracyMeters ?? null,
+      })
+      .where(eq(localCardioSessions.id, row.id));
+  });
+}
+
+/** Al pausar o reanudar se vuelve a anclar, para no contar el desplazamiento mientras estuvo pausado. */
+export function resetCardioGpsAnchor(sessionId: string): Promise<void> {
+  return enqueueCardioWrite(async () => {
+    const [row] = await localDb
+      .select()
+      .from(localCardioSessions)
+      .where(eq(localCardioSessions.id, sessionId))
+      .limit(1);
+    if (!row) {
+      return;
+    }
+    const reset = resetGpsAnchor({ distanceMeters: row.gpsDistanceMeters, last: null });
+    await localDb
+      .update(localCardioSessions)
+      .set({
+        gpsDistanceMeters: reset.distanceMeters,
+        gpsLastLat: null,
+        gpsLastLon: null,
+        gpsLastTimestampMs: null,
+        gpsLastAccuracyMeters: null,
+      })
+      .where(eq(localCardioSessions.id, sessionId));
+  });
+}
+
+export async function readCardioGpsProgress(
+  sessionId: string,
+): Promise<{ distanceMeters: number; lastTimestampMs: number | null } | null> {
+  await cardioWriteQueue;
+  const [row] = await localDb
+    .select({
+      distance: localCardioSessions.gpsDistanceMeters,
+      lastTs: localCardioSessions.gpsLastTimestampMs,
+    })
+    .from(localCardioSessions)
+    .where(eq(localCardioSessions.id, sessionId))
+    .limit(1);
+  return row ? { distanceMeters: row.distance, lastTimestampMs: row.lastTs } : null;
 }

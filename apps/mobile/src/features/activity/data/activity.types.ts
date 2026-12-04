@@ -21,6 +21,12 @@ export interface LocalCardioSessionRecord {
   openIntervalKind: CardioIntervalKind | null;
   openIntervalStartSeconds: number | null;
   effortMeters: number | null;
+  gpsEnabled: boolean;
+  gpsDistanceMeters: number;
+  gpsLastLat: number | null;
+  gpsLastLon: number | null;
+  gpsLastTimestampMs: number | null;
+  gpsLastAccuracyMeters: number | null;
   distanceKm: number | null;
   rpe: number | null;
   bodyWeightKgSnapshot: number | null;

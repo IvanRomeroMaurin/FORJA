@@ -237,6 +237,14 @@ export const localCardioSessions = sqliteTable(
     openIntervalKind: text('open_interval_kind').$type<CardioIntervalKind>(),
     openIntervalStartSeconds: integer('open_interval_start_seconds'),
     effortMeters: integer('effort_meters'),
+    // Estado del GPS. Lo escribe la tarea de segundo plano, que puede correr sin la UI viva;
+    // por eso el guardado normal de la sesión nunca pisa estas columnas.
+    gpsEnabled: integer('gps_enabled', { mode: 'boolean' }).notNull().default(false),
+    gpsDistanceMeters: real('gps_distance_meters').notNull().default(0),
+    gpsLastLat: real('gps_last_lat'),
+    gpsLastLon: real('gps_last_lon'),
+    gpsLastTimestampMs: integer('gps_last_timestamp_ms'),
+    gpsLastAccuracyMeters: real('gps_last_accuracy_meters'),
     distanceKm: real('distance_km'),
     rpe: integer('rpe'),
     bodyWeightKgSnapshot: real('body_weight_kg_snapshot'),

@@ -5,7 +5,8 @@ import { toLocalDateKey } from '@/shared/lib/format';
 import { getStepLogLocal, saveDailyStepsOffline } from '../data/activity.local';
 import type { LocalStepLogRecord } from '../data/activity.types';
 import { refreshActivityFromServer, syncPendingActivity } from '../data/activity.remote';
-import { getStepReader } from '../data/health-steps';
+import { type StepReaderStatus, getStepReader } from '../data/health-steps';
+import { shouldAdoptHealthSteps } from '../store/health-steps-policy';
 import { distanceToDisplay } from './activity-format';
 import { useActivityProfile } from './useActivityProfile';
 
@@ -16,8 +17,45 @@ export function useStepsTodayController() {
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [healthStatus, setHealthStatus] = useState<StepReaderStatus>('UNAVAILABLE');
 
   const today = toLocalDateKey(new Date());
+
+  /** Lee Health Connect (si hay permiso) y guarda el valor si la política dice que corresponde. */
+  const syncFromHealthSource = useCallback(
+    async (local: LocalStepLogRecord | null): Promise<LocalStepLogRecord | null> => {
+      const reader = getStepReader();
+      const status = await reader.getStatus();
+      setHealthStatus(status);
+      if (status !== 'READY') {
+        return null;
+      }
+      const date = toLocalDateKey(new Date());
+      const healthSteps = await reader.readStepsForDate(date);
+      if (healthSteps === null || !shouldAdoptHealthSteps(local, healthSteps)) {
+        return null;
+      }
+      return saveDailyStepsOffline({
+        userId,
+        date,
+        steps: healthSteps,
+        source: reader.source,
+        biometrics,
+      });
+    },
+    [userId, biometrics],
+  );
+
+  const connectHealth = useCallback(async () => {
+    const reader = getStepReader();
+    if (await reader.requestAccess()) {
+      const synced = await syncFromHealthSource(log);
+      if (synced) {
+        setLog(synced);
+      }
+    }
+    setHealthStatus(await reader.getStatus());
+  }, [log, syncFromHealthSource]);
 
   useFocusEffect(
     useCallback(() => {
@@ -31,23 +69,9 @@ export function useStepsTodayController() {
           setLog(local);
         }
 
-        // Fuente del sistema (Health Connect): hoy no disponible en Expo Go, por eso es opcional.
-        const reader = getStepReader();
-        if (await reader.isAvailable()) {
-          const date = toLocalDateKey(new Date());
-          const steps = await reader.readStepsForDate(date);
-          if (steps !== null && steps !== local?.steps) {
-            const saved = await saveDailyStepsOffline({
-              userId,
-              date,
-              steps,
-              source: reader.source,
-              biometrics,
-            });
-            if (!cancelled) {
-              setLog(saved);
-            }
-          }
+        const synced = await syncFromHealthSource(local);
+        if (synced && !cancelled) {
+          setLog(synced);
         }
 
         try {
@@ -63,7 +87,7 @@ export function useStepsTodayController() {
       return () => {
         cancelled = true;
       };
-    }, [userId, biometrics]),
+    }, [userId, syncFromHealthSource]),
   );
 
   const openSheet = useCallback(() => {
@@ -108,6 +132,8 @@ export function useStepsTodayController() {
     caloriesKcal: log?.estimatedCaloriesKcal ?? 0,
     hasLog: log !== null,
     pendingSync: log?.syncStatus === 'PENDING',
+    healthStatus,
+    connectHealth,
     sheetOpen,
     input,
     error,

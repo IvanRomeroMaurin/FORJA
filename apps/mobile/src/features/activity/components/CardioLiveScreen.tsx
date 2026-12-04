@@ -6,8 +6,9 @@ import { StatStrip } from '@/shared/ui/StatStrip';
 import { StatusText } from '@/shared/ui/StatusText';
 import { TextField } from '@/shared/ui/TextField';
 import { UI_COLORS } from '@/shared/ui/tokens';
+import { SegmentedControl } from '@/shared/ui/SegmentedControl';
 import { UnderlineTabs } from '@/shared/ui/UnderlineTabs';
-import { DISCIPLINE_LABEL, DISCIPLINE_ORDER } from '../hooks/activity-format';
+import { DISCIPLINE_LABEL, DISCIPLINE_ORDER, distanceToDisplay } from '../hooks/activity-format';
 import { useCardioLiveController } from '../hooks/useCardioLiveController';
 import { CardioFinishSheet } from './CardioFinishSheet';
 
@@ -45,6 +46,20 @@ export function CardioLiveScreen() {
               helperText="Cada bloque de esfuerzo que marques usará esta distancia."
             />
           ) : null}
+          <SegmentedControl
+            label="Distancia"
+            options={[
+              { value: 'gps', label: 'GPS' },
+              { value: 'manual', label: 'Manual' },
+            ]}
+            selectedValue={c.useGps ? 'gps' : 'manual'}
+            onSelect={(value) => c.setUseGps(value === 'gps')}
+          />
+          <Text className="text-[13px] text-ink-muted">
+            {c.useGps
+              ? 'Mide el recorrido con el GPS, también con la pantalla apagada. Vas a ver una notificación fija mientras dure la sesión.'
+              : 'Cargás la distancia a mano al finalizar.'}
+          </Text>
           <PrimaryButton label="Iniciar" onPress={() => void c.start()} />
         </ScrollView>
       </View>
@@ -62,7 +77,7 @@ export function CardioLiveScreen() {
         onBack={c.goBack}
         rightAction={
           <Pressable
-            onPress={() => c.setFinishOpen(true)}
+            onPress={c.openFinish}
             className="min-h-[40px] items-center justify-center rounded-md bg-accent px-3.5"
             accessibilityRole="button"
           >
@@ -80,13 +95,33 @@ export function CardioLiveScreen() {
             {formatClock(c.elapsedSeconds)}
           </Text>
           {!c.running ? <StatusText label="Pausado" tone="pending" /> : null}
+          {c.gpsSignal !== null ? (
+            <StatusText
+              label={c.gpsSignal ? 'GPS activo' : 'GPS sin señal'}
+              tone={c.gpsSignal ? 'active' : 'pending'}
+            />
+          ) : null}
+          {c.gpsResult === 'PERMISSION_DENIED' || c.gpsResult === 'UNAVAILABLE' ? (
+            <Text className="px-6 pt-2 text-center text-[13px] text-ink-muted">
+              {c.gpsResult === 'PERMISSION_DENIED'
+                ? 'Sin permiso de ubicación: cargás la distancia a mano al finalizar.'
+                : 'GPS no disponible en este dispositivo: cargás la distancia a mano al finalizar.'}
+            </Text>
+          ) : null}
         </View>
 
         <StatStrip
           items={[
+            {
+              label: 'Distancia',
+              value:
+                c.liveDistanceKm === null
+                  ? '—'
+                  : String(distanceToDisplay(c.liveDistanceKm, c.distanceUnit)),
+              unit: c.distanceUnit,
+            },
             { label: 'Ritmo', value: formatPace(c.paceDisplayValue), unit: paceUnit },
             { label: 'Calorías', value: String(c.caloriesKcal), unit: 'kcal' },
-            { label: 'Bloques', value: String(c.session.intervals.length) },
           ]}
         />
 
