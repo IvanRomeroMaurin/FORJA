@@ -6,6 +6,7 @@ export * from './utils/exercise-filter';
 export * from './calculations/strength';
 export * from './calculations/metabolic';
 export * from './calculations/cardio';
+export * from './calculations/progress';
 export * from './calculations/personal-records';
 export * from './catalog/default-exercises';
 export * from './catalog/default-routines';
