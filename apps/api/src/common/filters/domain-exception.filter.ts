@@ -24,7 +24,21 @@ export class DomainError extends Error {
  * Toda excepción nueva debe agregarse aquí; si falta, cae al default 422.
  */
 export const DOMAIN_ERROR_HTTP_MAP: Record<string, HttpStatus> = {
-  // Cada módulo registra aquí sus subclases de DomainError al implementarse.
+  // Módulo auth
+  EmailAlreadyInUseError: HttpStatus.CONFLICT,
+  InvalidCredentialsError: HttpStatus.UNAUTHORIZED,
+  InvalidRefreshTokenError: HttpStatus.UNAUTHORIZED,
+  RefreshTokenReuseDetectedError: HttpStatus.UNAUTHORIZED,
+  UserNotFoundError: HttpStatus.NOT_FOUND,
+
+  // Módulo profile
+  ProfileAlreadyExistsError: HttpStatus.CONFLICT,
+  ProfileNotFoundError: HttpStatus.NOT_FOUND,
+  UnderageUserError: HttpStatus.UNPROCESSABLE_ENTITY,
+  BodyWeightLogNotFoundError: HttpStatus.NOT_FOUND,
+  BodyWeightLogForbiddenError: HttpStatus.FORBIDDEN,
+  CannotDeleteLastBodyWeightLogError: HttpStatus.CONFLICT,
+  UserPreferencesNotFoundError: HttpStatus.NOT_FOUND,
 };
 
 const DEFAULT_STATUS = HttpStatus.UNPROCESSABLE_ENTITY;

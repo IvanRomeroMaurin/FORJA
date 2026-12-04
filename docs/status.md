@@ -10,11 +10,11 @@
 | :------------------------------------------------------- | :----: | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Monorepo, ESLint boundaries, Prettier y CI               |   ✅   | `pnpm@9.15.0` + Turborepo + `eslint-plugin-boundaries` + GitHub Actions                                                                                      |
 | Documentación, ADRs (`0001`–`0012`) y Skills             |   ✅   | `AGENTS.md`, `CLAUDE.md`, `docs/*`, 12 ADRs y 9 skills en `.claude/skills/` (`skills-lock.json`)                                                             |
-| Dominio compartido (`@forja/domain`)                     |   🟡   | Enums base, conversiones `kg/lb` y `km/mi`, 1RM, volumen efectivo y contrato `HealthResponseSchema`                                                          |
-| Backend API (`@forja/api`) — Monolito Modular            |   🟡   | Base completa (`DatabaseService`, `DrizzleUnitOfWork`, `DomainExceptionFilter`, `modules/health`)                                                            |
-| Base de datos local (`docker-compose` + `scripts/db.sh`) |   ✅   | `forja-postgres` (PG 16) levantado, rol `forja_app` verificado en runtime y `db/schema.generated.sql` generado (0 tablas de negocio)                         |
+| Dominio compartido (`@forja/domain`)                     |   🟡   | Enums base, `kg/lb`, `km/mi`, `generateUuidV7`, utilidades biométricas, 1RM, volumen efectivo y contratos Zod de Health, Auth y Perfil                       |
+| Backend API (`@forja/api`) — Monolito Modular            |   🟡   | Base + `modules/health`, `modules/auth` (Argon2id + JWT + refresh rotativo con revocación por familia) y `modules/profile` (onboarding, pesos, preferencias) |
+| Base de datos local (`docker-compose` + `scripts/db.sh`) |   ✅   | `forja-postgres` (PG 16) levantado, migración `0000` (5 tablas de Módulo 1) aplicada, permisos `forja_app` verificados y `db/schema.generated.sql` al día    |
 | App Mobile (`@forja/mobile`)                             |   🟡   | Arquitectura `app → features → shared` verificada por ESLint (`HomeScreen` + `useHomeController`), NativeWind, Drizzle/Expo SQLite, SecureStore y `eas.json` |
-| Módulo 1 — Auth y Perfil Biométrico                      |   ⬜   | Pendiente (próxima fase)                                                                                                                                     |
+| Módulo 1 — Auth y Perfil Biométrico                      |   🟡   | Backend API + `@forja/domain` + migración PG completos y verificados E2E; pendiente integración de pantallas/flujo en `apps/mobile`                          |
 | Módulo 2 — Biblioteca de Ejercicios                      |   ⬜   | Pendiente                                                                                                                                                    |
 | Módulo 3 — Gestión de Rutinas                            |   ⬜   | Pendiente                                                                                                                                                    |
 | Módulo 4 — Ejecución en Vivo (Modo Gym)                  |   ⬜   | Pendiente                                                                                                                                                    |
@@ -51,37 +51,41 @@ Leyenda: ✅ Completo y verificado · 🟡 En progreso / base lista · ⬜ Pendi
 
 - Enums y schemas Zod base en `packages/domain/src/enums/training.enums.ts`.
 - Conversiones puras `kgToLb`, `lbToKg`, `kmToMi`, `miToKm` en `src/utils/units.ts`.
+- Generador `generateUuidV7` (RFC 9562 con orden monotónico intra-milisegundo) en `src/utils/uuid.ts`.
+- Constantes y utilidades biométricas puras (`isValidCalendarDate`, `calculateAgeYears`) en `src/utils/biometrics.ts`.
 - Cálculos `estimateOneRepMax` (Epley) y `calculateEffectiveSetVolume` (excluyendo `CALENTAMIENTO`) en `src/calculations/strength.ts`.
-- Contrato `HealthResponseSchema` en `src/contracts/health.schema.ts`.
+- Contratos Zod: `HealthResponseSchema`, `auth.schema.ts` y `profile.schema.ts`.
 
 **Cómo se verificó:**
 
 - `pnpm run build` generó `dist/index.js` (CJS), `dist/index.mjs` (ESM) y `dist/index.d.ts` vía `tsup`.
-- `pnpm run test` ejecutó `tests/domain/units.spec.ts` (3 tests) y `tests/domain/strength.spec.ts` (3 tests) — 6/6 verdes.
+- `pnpm run test` ejecutó `tests/domain/units.spec.ts` (3), `tests/domain/strength.spec.ts` (3), `tests/domain/uuid.spec.ts` (4), `tests/domain/biometrics.spec.ts` (5) y `tests/domain/module1-entities.spec.ts` (2) — 17/17 verdes.
 
 **Pendiente / no verificado:**
 
-- Fórmulas metabólicas (TMB, METs por disciplina de cardio, calorías por pasos y musculación), detección de PRs y contratos Zod de los módulos 1–6.
+- Fórmulas metabólicas (TMB, METs por disciplina de cardio, calorías por pasos y musculación), detección de PRs y contratos Zod de los módulos 2–6.
 
 ### Backend API (`apps/api`) — Monolito Modular
 
 - Estructura modular en `apps/api/src/modules/<modulo>/{domain,application,infrastructure,presentation}` siguiendo el patrón de Monolito Modular.
-- Infraestructura base: `src/database/` (`DatabaseModule`, `DatabaseService`, `DrizzleUnitOfWork` con `AsyncLocalStorage` y retención de eventos `EventEmitter2`, `migrate.ts`, `schema/index.ts`), `src/common/contracts/unit-of-work.contract.ts`, `src/common/filters/domain-exception.filter.ts` y `src/common/pipes/zod-validation.pipe.ts`.
-- Módulo de referencia inicial `src/modules/health/` con `CheckHealthUseCase`, `DrizzleHealthProbe` y `HealthController` (`/api/v1/health/live` y `/api/v1/health`).
+- Infraestructura base: `src/database/` (`DatabaseModule`, `DatabaseService`, `DrizzleUnitOfWork`, `migrate.ts`, `schema/index.ts`), `src/common/auth/` (`JwtAuthGuard`, `@CurrentUser()`), `src/common/contracts/` (`unit-of-work`, `user-preferences-initializer`, `user-profile-reader`), `DomainExceptionFilter` con todas las excepciones de `auth` y `profile` mapeadas en `DOMAIN_ERROR_HTTP_MAP`, y `ZodValidationPipe`.
+- Esquema PostgreSQL del Módulo 1 (`auth.schema.ts` y `profile.schema.ts`) + migración `apps/api/drizzle/0000_create_auth_and_profile_tables.sql` (5 tablas) + snapshot `db/schema.generated.sql`.
+- Módulos implementados:
+  - `src/modules/health/` (`/api/v1/health/live`, `/api/v1/health`).
+  - `src/modules/auth/` (`/api/v1/auth/register`, `login`, `refresh`, `logout`, `me`): hashing `argon2id`, JWT access (15 min) + refresh token opaco hasheado con HMAC-SHA256 rotativo (30 días) y revocación por familia ante detección de reuso.
+  - `src/modules/profile/` (`/api/v1/profile`, `onboarding`, `weights`, `weights/:id`, `preferences`): onboarding biométrico atómico (`IUnitOfWork`), historial de peso idempotente por UUID y preferencias con defaults.
 
 **Cómo se verificó:**
 
-- `pnpm run test` ejecutó `tests/application/check-health.spec.ts` (2/2 tests verdes con mock plano de `IHealthDatabaseProbe`).
-- `./scripts/db.sh validate` (`drizzle-kit check`) → `Everything's fine`.
-- Arranque real de `node apps/api/dist/main.js` + `curl` contra PostgreSQL 16 en Docker con rol limitado `forja_app`:
-  - `GET /api/v1/health/live` → `HTTP 200` (`{"status":"ok","service":"forja-api",...}`).
-  - `GET /api/v1/health` → `HTTP 200` (`{"status":"ok","checks":{"database":{"status":"up","latencyMs":56}}}`).
-  - Verificado también `HTTP 503` con `checks.database.status = "down"` cuando Postgres está detenido.
+- `pnpm run test` ejecutó 12 suites / 36 tests verdes (incluyendo use cases de `auth`, `profile`, `health` y dominio).
+- `pnpm run lint` (0 errores/warnings), `pnpm run format:check`, `pnpm run typecheck` (4/4) y `pnpm run build` (3/3).
+- `./scripts/db.sh migrate`, `./scripts/db.sh validate` (`drizzle-kit check` → `Everything's fine`) y `./scripts/db.sh dump` sobre PostgreSQL 16 local.
+- Verificación real E2E levantando `node apps/api/dist/main.js` contra PostgreSQL 16 (`forja_app`): 16 aserciones HTTP pasando de punta a punta (`register`, duplicado `409`, `401` sin token, `GET /profile`, underage `422`, `onboarding` `201`, `me`, `PATCH /profile`, `weights` idempotente, `DELETE` + bloqueo último peso `409`, `preferences`, rotación `refresh` `T1 → T2`, detección de reuso `T1` revocando `T2`, `login` y `logout`).
 
 **Pendiente / no verificado:**
 
-- Diseño/auditoría del modelo de datos y primera migración SQL (Módulo 1 Auth + Perfil).
-- Tests de integración contra PostgreSQL real.
+- Fórmulas metabólicas (TMB/METs/calorías) en `@forja/domain` y pantallas/flujo de Auth + Onboarding + Perfil en `apps/mobile`.
+- Módulos 2–6 en `apps/api` y tests automatizados de integración en `tests/integration/`.
 
 ### App Mobile (`apps/mobile`)
 
