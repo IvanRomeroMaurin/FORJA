@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: forja-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-forja_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-forja_local_admin_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-forja_dev}
+      FORJA_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:-forja_local_app_pass}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - forja_postgres_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -U ${POSTGRES_ADMIN_USER:-forja_admin} -d ${POSTGRES_DB:-forja_dev}',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  forja_postgres_data:

@@ -1,0 +1,44 @@
+{
+  "name": "forja",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Forja — Aplicación móvil offline-first de seguimiento de entrenamiento físico, cardio y musculación",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:api": "turbo run dev --filter=@forja/api",
+    "dev:mobile": "turbo run dev --filter=@forja/mobile",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "clean": "turbo run clean",
+    "db:setup": "./scripts/db.sh setup",
+    "db:up": "./scripts/db.sh up",
+    "db:down": "./scripts/db.sh down",
+    "db:migrate": "./scripts/db.sh migrate",
+    "db:dump": "./scripts/db.sh dump",
+    "db:validate": "./scripts/db.sh validate"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.19.0",
+    "eslint": "^9.19.0",
+    "eslint-config-prettier": "^10.0.1",
+    "eslint-import-resolver-typescript": "^3.8.3",
+    "eslint-plugin-boundaries": "^5.0.1",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.2",
+    "turbo": "^2.4.0",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.23.0",
+    "vitest": "^3.0.5"
+  }
+}

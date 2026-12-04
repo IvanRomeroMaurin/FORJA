@@ -1,0 +1,59 @@
+import {
+  type ArgumentsHost,
+  Catch,
+  type ExceptionFilter,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
+
+/**
+ * Error base que todas las excepciones de dominio deben extender.
+ * DomainExceptionFilter lo usa como discriminador — cualquier subclase es atrapada
+ * y traducida a un status HTTP sin acoplar `domain` ni `application` a NestJS HTTP.
+ */
+export class DomainError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = this.constructor.name;
+  }
+}
+
+/**
+ * Mapeo explícito de nombre de clase de excepción de dominio a código HTTP.
+ * Toda excepción nueva debe agregarse aquí; si falta, cae al default 422.
+ */
+export const DOMAIN_ERROR_HTTP_MAP: Record<string, HttpStatus> = {
+  // Cada módulo registra aquí sus subclases de DomainError al implementarse.
+};
+
+const DEFAULT_STATUS = HttpStatus.UNPROCESSABLE_ENTITY;
+
+/**
+ * Traduce excepciones de dominio a respuestas HTTP consistentes.
+ * Registrado globalmente en `main.ts`.
+ */
+@Catch(DomainError)
+export class DomainExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(DomainExceptionFilter.name);
+
+  catch(exception: DomainError, host: ArgumentsHost): void {
+    const ctx = host.switchToHttp();
+    const response = ctx.getResponse<Response>();
+    const request = ctx.getRequest<Request>();
+
+    const status = DOMAIN_ERROR_HTTP_MAP[exception.name] ?? DEFAULT_STATUS;
+
+    if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
+      this.logger.error(`Domain error [${exception.name}]: ${exception.message}`, exception.stack);
+    }
+
+    response.status(status).json({
+      statusCode: status,
+      error: exception.name,
+      message: exception.message,
+      path: request.url,
+      timestamp: new Date().toISOString(),
+    });
+  }
+}
