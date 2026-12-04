@@ -26,6 +26,7 @@ export function RoutinesScreen() {
     setNewName,
     setNewDayName,
     openRoutine,
+    openExercises,
     createQuickRoutine,
     syncNow,
   } = useRoutinesController();
@@ -68,7 +69,7 @@ export function RoutinesScreen() {
             </Pressable>
             <Pressable
               onPress={() => setCreateOpen(true)}
-              className="min-h-[44px] flex-row items-center gap-1 rounded-md bg-accent px-3"
+              className="min-h-[44px] flex-row items-center gap-1 rounded-full bg-accent px-4"
               accessibilityRole="button"
               accessibilityLabel="Nueva rutina"
             >
@@ -82,6 +83,12 @@ export function RoutinesScreen() {
       <UnderlineTabs items={tabs} activeKey={activeTab} onChange={setActiveTab} />
 
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
+        <ListRow
+          title="Biblioteca de ejercicios"
+          subtitle="Catálogo, búsqueda y ejercicios propios"
+          showChevron
+          onPress={openExercises}
+        />
         {displayedList.length === 0 ? (
           <View className="items-center gap-4 px-6 py-12">
             <Text className="text-center text-[15px] text-ink-muted">

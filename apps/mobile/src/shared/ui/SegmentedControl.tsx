@@ -21,22 +21,22 @@ export function SegmentedControl<T extends string>({
   return (
     <View className="w-full gap-1.5">
       {label ? <Text className="text-[13px] font-medium text-ink-muted">{label}</Text> : null}
-      <View className="flex-row rounded-md border border-line bg-surface p-1">
+      <View className="flex-row rounded-2xl bg-surface p-1">
         {options.map((option) => {
           const isSelected = option.value === selectedValue;
           return (
             <Pressable
               key={option.value}
               onPress={() => onSelect(option.value)}
-              className={`min-h-[40px] flex-1 items-center justify-center rounded px-2.5 ${
-                isSelected ? 'bg-surface-pressed' : 'bg-transparent'
+              className={`min-h-[44px] flex-1 items-center justify-center rounded-xl px-2.5 ${
+                isSelected ? 'bg-accent' : 'bg-transparent'
               }`}
               accessibilityRole="radio"
               accessibilityState={{ selected: isSelected }}
             >
               <Text
-                className={`text-[14px] ${
-                  isSelected ? 'font-semibold text-accent' : 'font-medium text-ink-muted'
+                className={`text-[14px] font-semibold ${
+                  isSelected ? 'text-accent-ink' : 'text-ink-muted'
                 }`}
               >
                 {option.label}

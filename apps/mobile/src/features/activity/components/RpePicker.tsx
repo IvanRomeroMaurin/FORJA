@@ -20,7 +20,7 @@ export function RpePicker({ value, onChange }: RpePickerProps) {
             <Pressable
               key={option}
               onPress={() => onChange(selected ? null : option)}
-              className={`h-10 w-10 items-center justify-center rounded-md border ${
+              className={`h-10 w-10 items-center justify-center rounded-xl border ${
                 selected ? 'border-accent bg-accent' : 'border-line bg-canvas'
               }`}
               accessibilityRole="button"

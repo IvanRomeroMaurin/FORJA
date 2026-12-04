@@ -10,7 +10,7 @@
     "android": {
       "package": "com.huayralabs.forja",
       "adaptiveIcon": {
-        "backgroundColor": "#0F172A"
+        "backgroundColor": "#121212"
       },
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",

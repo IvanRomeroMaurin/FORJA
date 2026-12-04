@@ -148,7 +148,7 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
         rightAction={
           <Pressable
             onPress={() => setFinishSheetOpen(true)}
-            className="min-h-[40px] items-center justify-center rounded-md bg-accent px-3.5"
+            className="min-h-[40px] items-center justify-center rounded-xl bg-accent px-3.5"
             accessibilityRole="button"
           >
             <Text className="text-[14px] font-semibold text-accent-ink">Finalizar</Text>
@@ -157,7 +157,7 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
       />
 
       {restSecondsRemaining > 0 ? (
-        <View className="flex-row items-center justify-between border-b border-line border-l-2 border-l-accent bg-surface px-4 py-2.5">
+        <View className="mx-4 mb-1 flex-row items-center justify-between rounded-2xl bg-surface px-4 py-3">
           <View className="flex-row items-center gap-2">
             <Timer size={16} color={UI_COLORS.accent} strokeWidth={1.75} />
             <Text className="text-[13px] text-ink-muted">Descanso</Text>
@@ -171,19 +171,19 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
           <View className="flex-row items-center gap-2">
             <Pressable
               onPress={() => adjustRestTimer(-15)}
-              className="min-h-[34px] items-center justify-center rounded border border-line px-2.5"
+              className="min-h-[34px] items-center justify-center rounded-lg bg-surface-pressed px-3"
             >
               <Text className="text-[12px] font-medium text-ink">−15s</Text>
             </Pressable>
             <Pressable
               onPress={() => adjustRestTimer(15)}
-              className="min-h-[34px] items-center justify-center rounded border border-line px-2.5"
+              className="min-h-[34px] items-center justify-center rounded-lg bg-surface-pressed px-3"
             >
               <Text className="text-[12px] font-medium text-ink">+15s</Text>
             </Pressable>
             <Pressable
               onPress={skipRestTimer}
-              className="min-h-[34px] items-center justify-center rounded border border-line px-2.5"
+              className="min-h-[34px] items-center justify-center rounded-lg bg-surface-pressed px-3"
             >
               <Text className="text-[12px] font-medium text-ink-muted">Saltar</Text>
             </Pressable>
@@ -211,7 +211,7 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 48 }}>
         {session.exercises.length === 0 ? (
-          <View className="gap-3 border-b border-line px-4 py-8">
+          <View className="gap-3 px-5 py-8">
             <Text className="text-[15px] font-medium text-ink">Sesión libre vacía</Text>
             <Text className="text-[14px] text-ink-muted">
               Agregá ejercicios del catálogo para empezar a registrar series.
@@ -232,7 +232,7 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
               : null;
 
             return (
-              <View key={ex.id} className="border-b border-line pb-3 pt-4">
+              <View key={ex.id} className="mx-4 mb-3 rounded-2xl bg-surface pb-3 pt-4">
                 <View className="flex-row items-start justify-between gap-2 px-4">
                   <View className="flex-1">
                     <Text className="text-[16px] font-semibold text-ink">
@@ -256,14 +256,14 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
                   <View className="flex-row items-center gap-1">
                     <Pressable
                       onPress={() => setPickerMode(exIdx)}
-                      className="h-9 w-9 items-center justify-center rounded border border-line bg-surface"
+                      className="h-9 w-9 items-center justify-center rounded-full bg-surface-pressed"
                       accessibilityLabel="Reemplazar ejercicio"
                     >
                       <RefreshCw size={14} color={UI_COLORS.inkMuted} strokeWidth={1.75} />
                     </Pressable>
                     <Pressable
                       onPress={() => removeExercise(exIdx)}
-                      className="h-9 w-9 items-center justify-center rounded border border-line bg-surface"
+                      className="h-9 w-9 items-center justify-center rounded-full bg-surface-pressed"
                       accessibilityLabel="Quitar ejercicio"
                     >
                       <X size={14} color={UI_COLORS.inkMuted} strokeWidth={1.75} />
@@ -271,7 +271,7 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
                   </View>
                 </View>
 
-                <View className="mt-3 flex-row items-center border-b border-line px-4 pb-1.5">
+                <View className="mt-3 flex-row items-center px-4 pb-1.5">
                   <Text className="w-16 text-[12px] text-ink-subtle">Serie</Text>
                   <Text className="flex-1 text-center text-[12px] text-ink-subtle">
                     Peso ({weightUnit})
@@ -285,8 +285,8 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
                   return (
                     <View
                       key={set.id}
-                      className={`flex-row items-center gap-2 border-b border-line px-4 py-2 ${
-                        set.completed ? 'bg-[#10B98114]' : 'bg-canvas'
+                      className={`mx-2 mb-1 flex-row items-center gap-2 rounded-xl px-2 py-2 ${
+                        set.completed ? 'bg-[#FF6B2C26]' : 'bg-surface-pressed'
                       }`}
                     >
                       <Pressable
@@ -314,7 +314,7 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
                         onChangeNumeric={(val) => updateSetField(exIdx, setIdx, 'weight', val)}
                         keyboardType="decimal-pad"
                         placeholder="0"
-                        className="min-h-[40px] flex-1 rounded border border-line bg-surface px-2 text-center text-[15px] font-medium text-ink"
+                        className="min-h-[40px] flex-1 rounded-lg bg-canvas px-2 text-center text-[15px] font-medium text-ink"
                       />
 
                       <SetNumericInput
@@ -322,7 +322,7 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
                         onChangeNumeric={(val) => updateSetField(exIdx, setIdx, 'reps', val)}
                         keyboardType="number-pad"
                         placeholder="10"
-                        className="min-h-[40px] w-20 rounded border border-line bg-surface px-2 text-center text-[15px] font-medium text-ink"
+                        className="min-h-[40px] w-20 rounded-lg bg-canvas px-2 text-center text-[15px] font-medium text-ink"
                       />
 
                       <View className="w-14 flex-row items-center justify-end gap-1">
@@ -337,10 +337,10 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
                         ) : null}
                         <Pressable
                           onPress={() => toggleSetCompleted(exIdx, setIdx)}
-                          className={`h-10 w-10 items-center justify-center rounded-md border ${
+                          className={`h-10 w-10 items-center justify-center rounded-xl border ${
                             set.completed
                               ? 'border-accent bg-accent'
-                              : 'border-line-strong bg-surface'
+                              : 'border-line-strong bg-canvas'
                           }`}
                           accessibilityRole="checkbox"
                           accessibilityState={{ checked: set.completed }}
@@ -358,7 +358,7 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
 
                 <Pressable
                   onPress={() => addSetToExercise(exIdx)}
-                  className="mx-4 mt-2.5 min-h-[40px] flex-row items-center justify-center gap-1.5 rounded-md border border-line bg-surface"
+                  className="mx-4 mt-2.5 min-h-[40px] flex-row items-center justify-center gap-1.5 rounded-xl bg-surface-pressed"
                   accessibilityRole="button"
                 >
                   <Plus size={15} color={UI_COLORS.ink} strokeWidth={1.75} />
@@ -391,7 +391,7 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
           setPickerSearch('');
         }}
       >
-        <View className="min-h-[44px] flex-row items-center gap-2 rounded-md border border-line bg-canvas px-3">
+        <View className="min-h-[44px] flex-row items-center gap-2 rounded-xl border border-line bg-canvas px-3">
           <Search size={16} color={UI_COLORS.inkSubtle} strokeWidth={1.75} />
           <TextInput
             value={pickerSearch}
@@ -440,7 +440,7 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
                 <Pressable
                   key={val}
                   onPress={() => setRpe(selected ? null : val)}
-                  className={`h-10 w-10 items-center justify-center rounded-md border ${
+                  className={`h-10 w-10 items-center justify-center rounded-xl border ${
                     selected ? 'border-accent bg-accent' : 'border-line bg-canvas'
                   }`}
                 >

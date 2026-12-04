@@ -123,7 +123,7 @@ export function RoutineDetailScreen({ routineId }: RoutineDetailScreenProps) {
             <Pressable
               onPress={() => void saveChanges()}
               disabled={saving}
-              className="min-h-[44px] items-center justify-center rounded-md bg-accent px-3.5"
+              className="min-h-[44px] items-center justify-center rounded-xl bg-accent px-3.5"
               accessibilityRole="button"
             >
               <Text className="text-[14px] font-semibold text-accent-ink">
@@ -135,12 +135,12 @@ export function RoutineDetailScreen({ routineId }: RoutineDetailScreenProps) {
       />
 
       {editing ? (
-        <View className="gap-3 border-b border-line px-4 py-3">
+        <View className="gap-3 mx-4 mb-3 rounded-2xl bg-surface px-4 py-3">
           <TextField label="Nombre" value={draftName} onChangeText={setDraftName} />
           {errorMessage ? <Text className="text-[13px] text-[#F87171]">{errorMessage}</Text> : null}
         </View>
       ) : (
-        <View className="flex-row items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <View className="flex-row items-center justify-between gap-3 mx-4 mb-3 rounded-2xl bg-surface px-4 py-3">
           {routine.isTemplate ? (
             <View className="flex-1">
               <PrimaryButton
@@ -195,7 +195,7 @@ export function RoutineDetailScreen({ routineId }: RoutineDetailScreenProps) {
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
         {currentDay ? (
           <>
-            <View className="border-b border-line px-4 py-3">
+            <View className="mx-4 mb-3 rounded-2xl bg-surface px-4 py-3">
               {editing ? (
                 <TextField
                   label="Título del día"
@@ -240,27 +240,27 @@ export function RoutineDetailScreen({ routineId }: RoutineDetailScreenProps) {
               }
 
               return (
-                <View key={item.id} className="gap-3 border-b border-line px-4 py-4">
+                <View key={item.id} className="gap-3 mx-4 mb-3 rounded-2xl bg-surface px-4 py-4">
                   <View className="flex-row items-center justify-between gap-2">
                     <Text className="flex-1 text-[15px] font-medium text-ink">{exerciseName}</Text>
                     <View className="flex-row items-center gap-1">
                       <Pressable
                         onPress={() => moveExercise(safeDayIndex, exIdx, -1)}
-                        className="h-9 w-9 items-center justify-center rounded border border-line bg-surface"
+                        className="h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface"
                         accessibilityLabel="Subir ejercicio"
                       >
                         <ArrowUp size={14} color={UI_COLORS.inkMuted} strokeWidth={1.75} />
                       </Pressable>
                       <Pressable
                         onPress={() => moveExercise(safeDayIndex, exIdx, 1)}
-                        className="h-9 w-9 items-center justify-center rounded border border-line bg-surface"
+                        className="h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface"
                         accessibilityLabel="Bajar ejercicio"
                       >
                         <ArrowDown size={14} color={UI_COLORS.inkMuted} strokeWidth={1.75} />
                       </Pressable>
                       <Pressable
                         onPress={() => removeExercise(safeDayIndex, exIdx)}
-                        className="h-9 w-9 items-center justify-center rounded border border-[#7F1D1D]"
+                        className="h-9 w-9 items-center justify-center rounded-lg border border-[#7F1D1D]"
                         accessibilityLabel="Quitar ejercicio"
                       >
                         <Trash2 size={14} color={UI_COLORS.danger} strokeWidth={1.75} />
@@ -273,7 +273,7 @@ export function RoutineDetailScreen({ routineId }: RoutineDetailScreenProps) {
                     <View className="flex-row items-center gap-2">
                       <Pressable
                         onPress={() => adjustSets(safeDayIndex, exIdx, -1)}
-                        className="h-10 w-10 items-center justify-center rounded border border-line bg-surface"
+                        className="h-10 w-10 items-center justify-center rounded-lg border border-line bg-surface"
                       >
                         <Minus size={14} color={UI_COLORS.ink} strokeWidth={1.75} />
                       </Pressable>
@@ -285,7 +285,7 @@ export function RoutineDetailScreen({ routineId }: RoutineDetailScreenProps) {
                       </Text>
                       <Pressable
                         onPress={() => adjustSets(safeDayIndex, exIdx, 1)}
-                        className="h-10 w-10 items-center justify-center rounded border border-line bg-surface"
+                        className="h-10 w-10 items-center justify-center rounded-lg border border-line bg-surface"
                       >
                         <Plus size={14} color={UI_COLORS.ink} strokeWidth={1.75} />
                       </Pressable>
@@ -297,7 +297,7 @@ export function RoutineDetailScreen({ routineId }: RoutineDetailScreenProps) {
                     <View className="flex-row items-center gap-2">
                       <Pressable
                         onPress={() => adjustReps(safeDayIndex, exIdx, 'min', -1)}
-                        className="h-10 w-10 items-center justify-center rounded border border-line bg-surface"
+                        className="h-10 w-10 items-center justify-center rounded-lg border border-line bg-surface"
                       >
                         <Minus size={14} color={UI_COLORS.ink} strokeWidth={1.75} />
                       </Pressable>
@@ -309,7 +309,7 @@ export function RoutineDetailScreen({ routineId }: RoutineDetailScreenProps) {
                       </Text>
                       <Pressable
                         onPress={() => adjustReps(safeDayIndex, exIdx, 'max', 1)}
-                        className="h-10 w-10 items-center justify-center rounded border border-line bg-surface"
+                        className="h-10 w-10 items-center justify-center rounded-lg border border-line bg-surface"
                       >
                         <Plus size={14} color={UI_COLORS.ink} strokeWidth={1.75} />
                       </Pressable>
@@ -321,7 +321,7 @@ export function RoutineDetailScreen({ routineId }: RoutineDetailScreenProps) {
                     <View className="flex-row items-center gap-2">
                       <Pressable
                         onPress={() => adjustRest(safeDayIndex, exIdx, -15)}
-                        className="h-10 w-10 items-center justify-center rounded border border-line bg-surface"
+                        className="h-10 w-10 items-center justify-center rounded-lg border border-line bg-surface"
                       >
                         <Minus size={14} color={UI_COLORS.ink} strokeWidth={1.75} />
                       </Pressable>
@@ -333,7 +333,7 @@ export function RoutineDetailScreen({ routineId }: RoutineDetailScreenProps) {
                       </Text>
                       <Pressable
                         onPress={() => adjustRest(safeDayIndex, exIdx, 15)}
-                        className="h-10 w-10 items-center justify-center rounded border border-line bg-surface"
+                        className="h-10 w-10 items-center justify-center rounded-lg border border-line bg-surface"
                       >
                         <Plus size={14} color={UI_COLORS.ink} strokeWidth={1.75} />
                       </Pressable>
@@ -368,7 +368,7 @@ export function RoutineDetailScreen({ routineId }: RoutineDetailScreenProps) {
         title="Elegir ejercicio"
         onClose={() => setPickerOpen(false)}
       >
-        <View className="min-h-[44px] flex-row items-center gap-2 rounded-md border border-line bg-canvas px-3">
+        <View className="min-h-[44px] flex-row items-center gap-2 rounded-xl border border-line bg-canvas px-3">
           <Search size={16} color={UI_COLORS.inkSubtle} strokeWidth={1.75} />
           <TextInput
             value={pickerSearch}

@@ -91,12 +91,12 @@ export function ProfileScreen() {
         ) : null}
 
         {feedbackError ? (
-          <View className="border-b border-line px-4 py-3">
+          <View className="mx-4 mb-3 rounded-2xl bg-surface px-4 py-3">
             <Text className="text-[13px] text-[#F87171]">{feedbackError}</Text>
           </View>
         ) : null}
 
-        <View className="gap-3 border-b border-line px-4 py-5">
+        <View className="gap-3 mx-4 mb-3 rounded-2xl bg-surface px-4 py-5">
           <Text className="text-[15px] font-semibold text-ink">Peso corporal</Text>
           <View className="flex-row items-end gap-2.5">
             <View className="flex-1">
@@ -144,7 +144,7 @@ export function ProfileScreen() {
           </View>
         ) : null}
 
-        <View className="gap-4 border-b border-line px-4 py-5">
+        <View className="gap-4 mx-4 mb-3 rounded-2xl bg-surface px-4 py-5">
           <Text className="text-[15px] font-semibold text-ink">Unidades</Text>
           <SegmentedControl
             label="Musculación"
@@ -160,7 +160,7 @@ export function ProfileScreen() {
           />
         </View>
 
-        <View className="gap-4 border-b border-line px-4 py-5">
+        <View className="gap-4 mx-4 mb-3 rounded-2xl bg-surface px-4 py-5">
           <Text className="text-[15px] font-semibold text-ink">Objetivos</Text>
 
           <View className="flex-row items-center justify-between">
@@ -171,7 +171,7 @@ export function ProfileScreen() {
             <View className="flex-row items-center gap-2">
               <Pressable
                 onPress={() => adjustStepGoal(-500)}
-                className="h-11 w-11 items-center justify-center rounded-md border border-line bg-surface active:bg-surface-pressed"
+                className="h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface active:bg-surface-pressed"
                 accessibilityRole="button"
                 accessibilityLabel="Reducir meta de pasos"
               >
@@ -185,7 +185,7 @@ export function ProfileScreen() {
               </Text>
               <Pressable
                 onPress={() => adjustStepGoal(500)}
-                className="h-11 w-11 items-center justify-center rounded-md border border-line bg-surface active:bg-surface-pressed"
+                className="h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface active:bg-surface-pressed"
                 accessibilityRole="button"
                 accessibilityLabel="Aumentar meta de pasos"
               >
@@ -202,7 +202,7 @@ export function ProfileScreen() {
             <View className="flex-row items-center gap-2">
               <Pressable
                 onPress={() => adjustWeeklyDaysGoal(-1)}
-                className="h-11 w-11 items-center justify-center rounded-md border border-line bg-surface active:bg-surface-pressed"
+                className="h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface active:bg-surface-pressed"
                 accessibilityRole="button"
                 accessibilityLabel="Reducir días semanales"
               >
@@ -216,7 +216,7 @@ export function ProfileScreen() {
               </Text>
               <Pressable
                 onPress={() => adjustWeeklyDaysGoal(1)}
-                className="h-11 w-11 items-center justify-center rounded-md border border-line bg-surface active:bg-surface-pressed"
+                className="h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface active:bg-surface-pressed"
                 accessibilityRole="button"
                 accessibilityLabel="Aumentar días semanales"
               >

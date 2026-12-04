@@ -4,26 +4,29 @@ export interface StatStripItem {
   label: string;
   value: string;
   unit?: string;
+  /** Color del número, para asociar la métrica a su tipo de actividad. */
+  color?: string;
 }
 
 interface StatStripProps {
   items: readonly StatStripItem[];
 }
 
-/**
- * Tira de métricas estilo Strava: números grandes en tabular-nums separados
- * por líneas finas de 1 px, sin cajas ni íconos decorativos.
- */
+/** Fila de métricas: una tarjeta por dato, número grande y etiqueta chica arriba. */
 export function StatStrip({ items }: StatStripProps) {
   return (
-    <View className="flex-row border-b border-line py-4">
-      {items.map((item, index) => (
-        <View key={item.label} className={`flex-1 px-4 ${index > 0 ? 'border-l border-line' : ''}`}>
-          <Text className="text-[12px] text-ink-muted">{item.label}</Text>
+    <View className="flex-row gap-2 px-4 py-1.5">
+      {items.map((item) => (
+        <View key={item.label} className="flex-1 rounded-2xl bg-surface px-3.5 py-3">
+          <Text numberOfLines={1} className="text-[12px] text-ink-muted">
+            {item.label}
+          </Text>
           <View className="mt-1 flex-row items-baseline gap-1">
             <Text
-              style={{ fontVariant: ['tabular-nums'] }}
-              className="text-[22px] font-bold text-ink"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{ fontVariant: ['tabular-nums'], color: item.color }}
+              className="text-[24px] font-bold text-ink"
             >
               {item.value}
             </Text>

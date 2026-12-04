@@ -126,6 +126,7 @@ export function useRoutinesController() {
   };
 
   return {
+    openExercises: () => router.push('/exercises'),
     loading,
     syncing,
     activeTab,

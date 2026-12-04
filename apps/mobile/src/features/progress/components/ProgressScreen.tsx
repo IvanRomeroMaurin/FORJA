@@ -1,26 +1,33 @@
 import { ScrollView, Text, View } from 'react-native';
+import { kgToLb } from '@forja/domain';
+import { BarChart } from '@/shared/ui/BarChart';
 import { BottomSheet } from '@/shared/ui/BottomSheet';
+import { Card } from '@/shared/ui/Card';
+import { LineChart } from '@/shared/ui/LineChart';
 import { ListRow } from '@/shared/ui/ListRow';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
+import { StatStrip } from '@/shared/ui/StatStrip';
+import { UI_COLORS } from '@/shared/ui/tokens';
 import { UnderlineTabs } from '@/shared/ui/UnderlineTabs';
 import { useProgressController } from '../hooks/useProgressController';
 import { CARDIO_LABEL, distanceDisplay, durationLabel, shortDate, weightDisplay } from './display';
 
-function Bar({ ratio }: { ratio: number }) {
-  return (
-    <View className="h-1.5 flex-1 bg-line">
-      <View
-        className="h-1.5 bg-accent"
-        style={{ width: `${Math.max(2, Math.round(ratio * 100))}%` }}
-      />
-    </View>
-  );
+function shortWeekLabel(dateKey: string): string {
+  return `${Number(dateKey.slice(8))}/${Number(dateKey.slice(5, 7))}`;
 }
 
 export function ProgressScreen() {
   const c = useProgressController();
-  const maxVolume = Math.max(1, ...c.volumeSeries.map((p) => p.volumeKg));
-  const maxOneRm = Math.max(1, ...c.points.map((p) => p.maxEstimated1Rm));
+  const volumeData = c.volumeSeries.map((point) => ({
+    label: shortWeekLabel(point.weekStart),
+    value: Math.round(c.weightUnit === 'lb' ? kgToLb(point.volumeKg) : point.volumeKg),
+  }));
+  const activeWeeks = c.volumeSeries.filter((point) => point.volumeKg > 0);
+  const averageVolumeKg =
+    activeWeeks.length === 0
+      ? 0
+      : activeWeeks.reduce((sum, point) => sum + point.volumeKg, 0) / activeWeeks.length;
+  const maxCardioSeconds = Math.max(1, ...c.cardioTotals.map((t) => t.durationSeconds));
 
   return (
     <View className="flex-1 bg-canvas">
@@ -34,10 +41,10 @@ export function ProgressScreen() {
         activeKey={c.tab}
         onChange={c.setTab}
       />
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 40, paddingTop: 8 }}>
         {c.tab === 'strength' ? (
           c.exercises.length === 0 ? (
-            <Text className="px-4 pt-6 text-[14px] text-ink-muted">
+            <Text className="px-5 pt-4 text-[14px] text-ink-muted">
               Todavía no hay récords. Se arman solos al completar series que no sean de
               calentamiento.
             </Text>
@@ -46,7 +53,7 @@ export function ProgressScreen() {
               <ListRow
                 key={exercise.exerciseId}
                 title={exercise.name}
-                subtitle={`1RM est. ${weightDisplay(exercise.bestEstimated1Rm, c.weightUnit)} ${c.weightUnit}`}
+                subtitle={`1RM estimado ${weightDisplay(exercise.bestEstimated1Rm, c.weightUnit)} ${c.weightUnit}`}
                 rightText={`${weightDisplay(exercise.bestWeightKg, c.weightUnit)} ${c.weightUnit}`}
                 showChevron
                 onPress={() => c.selectExercise(exercise)}
@@ -56,42 +63,68 @@ export function ProgressScreen() {
         ) : null}
 
         {c.tab === 'volume' ? (
-          <View className="gap-3 px-4 pt-4">
-            <Text className="text-[13px] text-ink-muted">
-              Volumen efectivo por semana, sin calentamiento.
-            </Text>
-            {[...c.volumeSeries].reverse().map((point) => (
-              <View key={point.weekStart} className="gap-1">
-                <View className="flex-row justify-between">
-                  <Text className="text-[13px] text-ink-muted">{shortDate(point.weekStart)}</Text>
-                  <Text style={{ fontVariant: ['tabular-nums'] }} className="text-[13px] text-ink">
-                    {weightDisplay(point.volumeKg, c.weightUnit)} {c.weightUnit} · {point.sessions}{' '}
-                    ses.
-                  </Text>
-                </View>
-                <Bar ratio={point.volumeKg / maxVolume} />
-              </View>
-            ))}
+          <View className="gap-3">
+            <StatStrip
+              items={[
+                {
+                  label: 'Promedio semanal',
+                  value: weightDisplay(averageVolumeKg, c.weightUnit),
+                  unit: c.weightUnit,
+                  color: UI_COLORS.accent,
+                },
+                {
+                  label: 'Esta semana',
+                  value: weightDisplay(c.volumeSeries.at(-1)?.volumeKg ?? 0, c.weightUnit),
+                  unit: c.weightUnit,
+                },
+              ]}
+            />
+            <Card>
+              <Text className="pb-3 text-[15px] font-bold text-ink">Últimas 8 semanas</Text>
+              <BarChart data={volumeData} color={UI_COLORS.accent} formatValue={(v) => String(v)} />
+              <Text className="pt-3 text-[12px] text-ink-muted">
+                Volumen efectivo en {c.weightUnit}, sin series de calentamiento.
+              </Text>
+            </Card>
           </View>
         ) : null}
 
         {c.tab === 'cardio' ? (
           c.cardioTotals.length === 0 ? (
-            <Text className="px-4 pt-6 text-[14px] text-ink-muted">
+            <Text className="px-5 pt-4 text-[14px] text-ink-muted">
               Todavía no registraste cardio.
             </Text>
           ) : (
             c.cardioTotals.map((total) => (
-              <ListRow
-                key={total.discipline}
-                title={CARDIO_LABEL[total.discipline]}
-                subtitle={`${total.sessions} ${total.sessions === 1 ? 'sesión' : 'sesiones'} · ${durationLabel(total.durationSeconds)}`}
-                rightText={
-                  total.distanceKm > 0
-                    ? `${distanceDisplay(total.distanceKm, c.distanceUnit)} ${c.distanceUnit}`
-                    : undefined
-                }
-              />
+              <View key={total.discipline} className="mb-2">
+                <Card>
+                  <View className="flex-row items-baseline justify-between">
+                    <Text className="text-[16px] font-bold text-ink">
+                      {CARDIO_LABEL[total.discipline]}
+                    </Text>
+                    <Text
+                      style={{ fontVariant: ['tabular-nums'] }}
+                      className="text-[14px] font-semibold text-cardio"
+                    >
+                      {durationLabel(total.durationSeconds)}
+                    </Text>
+                  </View>
+                  <View className="mt-2 h-2 w-full rounded-full bg-surface-pressed">
+                    <View
+                      className="h-2 rounded-full bg-cardio"
+                      style={{
+                        width: `${Math.max(4, (total.durationSeconds / maxCardioSeconds) * 100)}%`,
+                      }}
+                    />
+                  </View>
+                  <Text className="mt-2 text-[13px] text-ink-muted">
+                    {total.sessions} {total.sessions === 1 ? 'sesión' : 'sesiones'}
+                    {total.distanceKm > 0
+                      ? ` · ${distanceDisplay(total.distanceKm, c.distanceUnit)} ${c.distanceUnit}`
+                      : ''}
+                  </Text>
+                </Card>
+              </View>
             ))
           )
         ) : null}
@@ -102,24 +135,26 @@ export function ProgressScreen() {
         title={c.openExercise?.name ?? ''}
         onClose={() => c.selectExercise(null)}
       >
-        <View className="gap-3">
-          {c.points.length === 0 ? (
-            <Text className="text-[14px] text-ink-muted">Sin sesiones registradas.</Text>
-          ) : (
-            [...c.points].reverse().map((point) => (
-              <View key={point.workoutSessionId} className="gap-1">
-                <View className="flex-row justify-between">
-                  <Text className="text-[13px] text-ink-muted">{shortDate(point.dateKey)}</Text>
-                  <Text style={{ fontVariant: ['tabular-nums'] }} className="text-[13px] text-ink">
-                    {weightDisplay(point.maxWeightKg, c.weightUnit)} {c.weightUnit} · 1RM{' '}
-                    {weightDisplay(point.maxEstimated1Rm, c.weightUnit)}
-                  </Text>
-                </View>
-                <Bar ratio={point.maxEstimated1Rm / maxOneRm} />
-              </View>
-            ))
-          )}
-        </View>
+        {c.points.length === 0 ? (
+          <Text className="text-[14px] text-ink-muted">Sin sesiones registradas.</Text>
+        ) : (
+          <View className="gap-4 pb-2">
+            <Text className="text-[13px] text-ink-muted">1RM estimado por sesión</Text>
+            <LineChart
+              points={c.points.map((point) => ({
+                label: shortDate(point.dateKey),
+                value:
+                  c.weightUnit === 'lb' ? kgToLb(point.maxEstimated1Rm) : point.maxEstimated1Rm,
+              }))}
+              formatValue={(value) => `${Math.round(value)} ${c.weightUnit}`}
+            />
+            <Text className="text-[13px] text-ink-muted">
+              {c.points.length} {c.points.length === 1 ? 'sesión' : 'sesiones'} · mejor peso{' '}
+              {weightDisplay(Math.max(...c.points.map((p) => p.maxWeightKg)), c.weightUnit)}{' '}
+              {c.weightUnit}
+            </Text>
+          </View>
+        )}
       </BottomSheet>
     </View>
   );

@@ -8,23 +8,26 @@ interface ListRowProps {
   subtitle?: string;
   rightText?: string;
   rightSlot?: ReactNode;
+  leftSlot?: ReactNode;
   onPress?: () => void;
   showChevron?: boolean;
 }
 
 /**
- * Fila densa de borde a borde con separador inferior de 1 px (sin cards ni sombras).
+ * Fila en tarjeta con aire alrededor.
  */
 export function ListRow({
   title,
   subtitle,
   rightText,
   rightSlot,
+  leftSlot,
   onPress,
   showChevron = false,
 }: ListRowProps) {
   const content = (
-    <View className="min-h-[56px] flex-row items-center justify-between gap-3 border-b border-line px-4 py-3">
+    <View className="mx-4 mb-2 min-h-[60px] flex-row items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3">
+      {leftSlot}
       <View className="flex-1 gap-0.5">
         <Text numberOfLines={1} className="text-[15px] font-medium text-ink">
           {title}
@@ -57,7 +60,7 @@ export function ListRow({
   }
 
   return (
-    <Pressable onPress={onPress} className="active:bg-surface-pressed" accessibilityRole="button">
+    <Pressable onPress={onPress} className="active:opacity-70" accessibilityRole="button">
       {content}
     </Pressable>
   );

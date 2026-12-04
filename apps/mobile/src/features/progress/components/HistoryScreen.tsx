@@ -38,7 +38,7 @@ export function HistoryScreen() {
         rightAction={
           <Pressable
             onPress={c.openProgress}
-            className="min-h-[40px] justify-center rounded-md border border-line-strong px-3.5"
+            className="min-h-[40px] justify-center rounded-full bg-surface px-4"
             accessibilityRole="button"
           >
             <Text className="text-[14px] font-semibold text-ink">Progreso</Text>
@@ -81,7 +81,7 @@ export function HistoryScreen() {
           onSelect={c.select}
         />
 
-        <Text className="px-4 pt-4 pb-1 text-[15px] font-semibold text-ink">
+        <Text className="px-5 pt-6 pb-2 text-[18px] font-bold text-ink">
           {shortDate(c.selectedKey)}
         </Text>
         {c.stepsOfSelected !== null ? (
@@ -91,7 +91,7 @@ export function HistoryScreen() {
           />
         ) : null}
         {c.entries.length === 0 && c.stepsOfSelected === null ? (
-          <Text className="px-4 pt-2 text-[14px] text-ink-muted">Sin actividad este día.</Text>
+          <Text className="px-5 text-[14px] text-ink-muted">Sin actividad este día.</Text>
         ) : null}
         {c.entries.map((entry) => (
           <ListRow
@@ -115,10 +115,17 @@ export function HistoryScreen() {
             onPress={() => c.openEntry(entry)}
           />
         ))}
-        <View className="flex-row gap-4 px-4 pt-4">
-          <StatusText label="Fuerza" tone="active" />
-          <StatusText label="Cardio" tone="neutral" />
-          <Text className="text-[12px] text-ink-subtle">Gris: meta de pasos</Text>
+        <View className="flex-row gap-5 px-5 pt-4">
+          {[
+            ['Fuerza', UI_COLORS.accent],
+            ['Cardio', UI_COLORS.cardio],
+            ['Meta de pasos', UI_COLORS.steps],
+          ].map(([label, color]) => (
+            <View key={label} className="flex-row items-center gap-1.5">
+              <View className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
+              <Text className="text-[12px] text-ink-muted">{label}</Text>
+            </View>
+          ))}
         </View>
       </ScrollView>
     </View>

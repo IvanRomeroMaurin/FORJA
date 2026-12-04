@@ -49,7 +49,7 @@ const TYPE_OPTIONS: readonly SegmentedOption<ExerciseType>[] = [
   { value: 'AISLAMIENTO', label: 'Aislamiento' },
 ];
 
-export function ExercisesScreen() {
+export function ExercisesScreen({ onBack }: { onBack?: () => void }) {
   const {
     loading,
     syncing,
@@ -90,7 +90,7 @@ export function ExercisesScreen() {
   if (loading) {
     return (
       <View className="flex-1 bg-canvas">
-        <ScreenHeader title="Ejercicios" />
+        <ScreenHeader title="Ejercicios" onBack={onBack} />
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator color={UI_COLORS.accent} size="large" />
         </View>
@@ -101,6 +101,7 @@ export function ExercisesScreen() {
   return (
     <View className="flex-1 bg-canvas">
       <ScreenHeader
+        onBack={onBack}
         title="Ejercicios"
         subtitle={`${exercises.length} en biblioteca`}
         rightAction={
@@ -119,7 +120,7 @@ export function ExercisesScreen() {
             </Pressable>
             <Pressable
               onPress={() => setCreateOpen(true)}
-              className="min-h-[44px] flex-row items-center gap-1 rounded-md bg-accent px-3"
+              className="min-h-[44px] flex-row items-center gap-1 rounded-xl bg-accent px-3"
               accessibilityRole="button"
               accessibilityLabel="Nuevo ejercicio"
             >
@@ -130,8 +131,8 @@ export function ExercisesScreen() {
         }
       />
 
-      <View className="flex-row items-center gap-2 border-b border-line px-4 py-2.5">
-        <View className="min-h-[44px] flex-1 flex-row items-center gap-2 rounded-md border border-line bg-surface px-3">
+      <View className="flex-row items-center gap-2 mx-4 mb-3 rounded-2xl bg-surface px-4 py-2.5">
+        <View className="min-h-[44px] flex-1 flex-row items-center gap-2 rounded-xl border border-line bg-surface px-3">
           <Search size={16} color={UI_COLORS.inkSubtle} strokeWidth={1.75} />
           <TextInput
             value={search}
@@ -154,7 +155,7 @@ export function ExercisesScreen() {
 
         <Pressable
           onPress={() => setFiltersOpen(true)}
-          className={`min-h-[44px] flex-row items-center gap-1.5 rounded-md border px-3 ${
+          className={`min-h-[44px] flex-row items-center gap-1.5 rounded-xl border px-3 ${
             activeFiltersCount > 0 ? 'border-accent bg-surface-pressed' : 'border-line bg-surface'
           }`}
           accessibilityRole="button"
@@ -175,7 +176,7 @@ export function ExercisesScreen() {
       </View>
 
       {pendingSyncCount > 0 ? (
-        <View className="border-b border-line px-4 py-2">
+        <View className="mx-4 mb-3 rounded-2xl bg-surface px-4 py-2">
           <StatusText
             label={`${pendingSyncCount} cambio(s) pendiente(s) de sincronización`}
             tone="pending"
@@ -235,7 +236,7 @@ export function ExercisesScreen() {
                 <Pressable
                   key={group}
                   onPress={() => setMuscleGroup(selected ? undefined : group)}
-                  className={`min-h-[40px] justify-center rounded-md border px-3 ${
+                  className={`min-h-[40px] justify-center rounded-xl border px-3 ${
                     selected ? 'border-accent bg-surface-pressed' : 'border-line bg-canvas'
                   }`}
                 >
@@ -261,7 +262,7 @@ export function ExercisesScreen() {
                 <Pressable
                   key={type}
                   onPress={() => setExerciseType(selected ? undefined : type)}
-                  className={`min-h-[44px] flex-1 items-center justify-center rounded-md border ${
+                  className={`min-h-[44px] flex-1 items-center justify-center rounded-xl border ${
                     selected ? 'border-accent bg-surface-pressed' : 'border-line bg-canvas'
                   }`}
                 >
@@ -287,7 +288,7 @@ export function ExercisesScreen() {
                 <Pressable
                   key={item}
                   onPress={() => setEquipment(selected ? undefined : item)}
-                  className={`min-h-[40px] justify-center rounded-md border px-3 ${
+                  className={`min-h-[40px] justify-center rounded-xl border px-3 ${
                     selected ? 'border-accent bg-surface-pressed' : 'border-line bg-canvas'
                   }`}
                 >
@@ -393,7 +394,7 @@ export function ExercisesScreen() {
                 <Pressable
                   key={group}
                   onPress={() => setCustomPrimaryMuscle(group)}
-                  className={`min-h-[40px] justify-center rounded-md border px-3 ${
+                  className={`min-h-[40px] justify-center rounded-xl border px-3 ${
                     selected ? 'border-accent bg-surface-pressed' : 'border-line bg-canvas'
                   }`}
                 >
@@ -426,7 +427,7 @@ export function ExercisesScreen() {
                 <Pressable
                   key={item}
                   onPress={() => setCustomEquipment(item)}
-                  className={`min-h-[40px] justify-center rounded-md border px-3 ${
+                  className={`min-h-[40px] justify-center rounded-xl border px-3 ${
                     selected ? 'border-accent bg-surface-pressed' : 'border-line bg-canvas'
                   }`}
                 >

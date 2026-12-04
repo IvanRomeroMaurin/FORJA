@@ -93,12 +93,12 @@ export function CardioDetailScreen({ sessionId }: { sessionId: string }) {
               ]}
             />
             {session.syncStatus === 'PENDING' ? (
-              <View className="border-b border-line px-4 py-3">
+              <View className="mx-4 mb-3 rounded-2xl bg-surface px-4 py-3">
                 <StatusText label="Pendiente de sincronizar" tone="pending" />
               </View>
             ) : null}
             {session.notes ? (
-              <Text className="border-b border-line px-4 py-3 text-[14px] text-ink-muted">
+              <Text className="mx-4 mb-3 rounded-2xl bg-surface px-4 py-3 text-[14px] text-ink-muted">
                 {session.notes}
               </Text>
             ) : null}

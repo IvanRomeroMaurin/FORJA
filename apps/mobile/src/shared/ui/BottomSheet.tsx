@@ -29,12 +29,12 @@ export function BottomSheet({ visible, title, onClose, children }: BottomSheetPr
         <Pressable className="flex-1" onPress={onClose} accessibilityLabel="Cerrar panel" />
         <View
           style={{ paddingBottom: Math.max(insets.bottom, 16) }}
-          className="max-h-[85%] rounded-t-lg border-t border-line bg-surface"
+          className="max-h-[85%] rounded-t-3xl bg-surface"
         >
           <View className="items-center pt-2.5 pb-1">
             <View className="h-1 w-9 rounded-full bg-line-strong" />
           </View>
-          <View className="flex-row items-center justify-between border-b border-line px-4 py-3">
+          <View className="flex-row items-center justify-between px-5 py-3">
             <Text className="text-[17px] font-semibold text-ink">{title}</Text>
             <Pressable
               onPress={onClose}

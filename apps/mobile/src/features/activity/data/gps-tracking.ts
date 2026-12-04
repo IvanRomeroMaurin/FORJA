@@ -55,7 +55,7 @@ export async function startGpsTracking(): Promise<GpsStartResult> {
       foregroundService: {
         notificationTitle: 'Forja',
         notificationBody: 'Registrando tu recorrido',
-        notificationColor: '#10B981',
+        notificationColor: '#FF6B2C',
       },
     });
     return 'STARTED';

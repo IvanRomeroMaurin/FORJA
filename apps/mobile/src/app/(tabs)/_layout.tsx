@@ -1,69 +1,89 @@
-import { Tabs } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Activity, CalendarDays, Dumbbell, Layers, User } from 'lucide-react-native';
+import { useState } from 'react';
+import { Tabs, useRouter } from 'expo-router';
+import { Activity, CalendarDays, Dumbbell, Layers, PencilLine, User } from 'lucide-react-native';
+import { ActionSheet } from '@/shared/ui/ActionSheet';
+import { TabBar, type TabBarItem } from '@/shared/ui/TabBar';
 import { UI_COLORS } from '@/shared/ui/tokens';
 
+const TAB_META: Record<string, { label: string; icon: typeof Activity }> = {
+  index: { label: 'Hoy', icon: Activity },
+  history: { label: 'Historial', icon: CalendarDays },
+  routines: { label: 'Rutinas', icon: Layers },
+  profile: { label: 'Perfil', icon: User },
+};
+
 export default function MainTabsLayout() {
-  const insets = useSafeAreaInsets();
-  const bottomPadding = Math.max(insets.bottom, 8);
+  const router = useRouter();
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        sceneStyle: { backgroundColor: UI_COLORS.bg },
-        tabBarActiveTintColor: UI_COLORS.accent,
-        tabBarInactiveTintColor: UI_COLORS.inkMuted,
-        tabBarStyle: {
-          backgroundColor: UI_COLORS.surface,
-          borderTopColor: UI_COLORS.border,
-          borderTopWidth: 1,
-          height: 58 + bottomPadding,
-          paddingTop: 6,
-          paddingBottom: bottomPadding,
-        },
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
-          marginTop: 2,
-        },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Hoy',
-          tabBarIcon: ({ color }) => <Activity size={21} color={color} strokeWidth={1.75} />,
+    <>
+      <Tabs
+        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: UI_COLORS.bg } }}
+        tabBar={({ state }) => {
+          const items: TabBarItem[] = state.routes
+            .filter((route) => TAB_META[route.name])
+            .map((route) => {
+              const meta = TAB_META[route.name]!;
+              const Icon = meta.icon;
+              const focused = state.routes[state.index]?.key === route.key;
+              return {
+                key: route.key,
+                label: meta.label,
+                focused,
+                icon: (color) => <Icon size={22} color={color} strokeWidth={2} />,
+                onPress: () => {
+                  if (!focused) {
+                    router.navigate(
+                      route.name === 'index' ? '/(tabs)' : (`/(tabs)/${route.name}` as never),
+                    );
+                  }
+                },
+              };
+            });
+          return (
+            <TabBar
+              left={items.slice(0, 2)}
+              right={items.slice(2)}
+              onCenterPress={() => setSheetOpen(true)}
+            />
+          );
         }}
+      >
+        <Tabs.Screen name="index" />
+        <Tabs.Screen name="history" />
+        <Tabs.Screen name="routines" />
+        <Tabs.Screen name="profile" />
+      </Tabs>
+
+      <ActionSheet
+        visible={sheetOpen}
+        title="Empezar"
+        onClose={() => setSheetOpen(false)}
+        items={[
+          {
+            key: 'gym',
+            title: 'Entrenar',
+            subtitle: 'Sesión de gimnasio en vivo',
+            icon: <Dumbbell size={22} color={UI_COLORS.accent} strokeWidth={2} />,
+            onPress: () => router.push('/workout/live'),
+          },
+          {
+            key: 'cardio',
+            title: 'Cardio en vivo',
+            subtitle: 'Cronómetro, GPS e intervalos',
+            icon: <Activity size={22} color={UI_COLORS.cardio} strokeWidth={2} />,
+            onPress: () => router.push('/cardio/live'),
+          },
+          {
+            key: 'manual',
+            title: 'Cargar cardio',
+            subtitle: 'Registrar una sesión que ya hiciste',
+            icon: <PencilLine size={22} color={UI_COLORS.cardio} strokeWidth={2} />,
+            onPress: () => router.push('/cardio/new'),
+          },
+        ]}
       />
-      <Tabs.Screen
-        name="history"
-        options={{
-          title: 'Historial',
-          tabBarIcon: ({ color }) => <CalendarDays size={21} color={color} strokeWidth={1.75} />,
-        }}
-      />
-      <Tabs.Screen
-        name="routines"
-        options={{
-          title: 'Rutinas',
-          tabBarIcon: ({ color }) => <Layers size={21} color={color} strokeWidth={1.75} />,
-        }}
-      />
-      <Tabs.Screen
-        name="exercises"
-        options={{
-          title: 'Ejercicios',
-          tabBarIcon: ({ color }) => <Dumbbell size={21} color={color} strokeWidth={1.75} />,
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Perfil',
-          tabBarIcon: ({ color }) => <User size={21} color={color} strokeWidth={1.75} />,
-        }}
-      />
-    </Tabs>
+    </>
   );
 }

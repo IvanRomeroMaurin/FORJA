@@ -14,8 +14,8 @@ export function TextField({ label, helperText, error, ...inputProps }: TextField
       <TextInput
         placeholderTextColor={UI_COLORS.inkSubtle}
         selectionColor={UI_COLORS.accent}
-        className={`min-h-[48px] w-full rounded-md border bg-surface px-3.5 py-2.5 text-[16px] text-ink ${
-          error ? 'border-[#EF4444]' : 'border-line'
+        className={`min-h-[52px] w-full rounded-2xl border bg-surface-pressed px-4 py-3 text-[16px] text-ink ${
+          error ? 'border-[#EF4444]' : 'border-transparent'
         }`}
         {...inputProps}
       />

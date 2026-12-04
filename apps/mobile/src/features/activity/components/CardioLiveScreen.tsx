@@ -78,7 +78,7 @@ export function CardioLiveScreen() {
         rightAction={
           <Pressable
             onPress={c.openFinish}
-            className="min-h-[40px] items-center justify-center rounded-md bg-accent px-3.5"
+            className="min-h-[40px] items-center justify-center rounded-xl bg-accent px-3.5"
             accessibilityRole="button"
           >
             <Text className="text-[14px] font-semibold text-accent-ink">Finalizar</Text>
@@ -86,7 +86,7 @@ export function CardioLiveScreen() {
         }
       />
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
-        <View className="items-center border-b border-line py-8">
+        <View className="items-center py-8">
           <Text
             style={{ fontVariant: ['tabular-nums'] }}
             className="text-[56px] font-bold text-ink"
@@ -126,7 +126,7 @@ export function CardioLiveScreen() {
         />
 
         {openKind ? (
-          <View className="flex-row items-center justify-between border-b border-line px-4 py-3">
+          <View className="flex-row items-center justify-between mx-4 mb-3 rounded-2xl bg-surface px-4 py-3">
             <StatusText
               label={openKind === 'EFFORT' ? 'Esfuerzo' : 'Pausa'}
               tone={openKind === 'EFFORT' ? 'active' : 'neutral'}

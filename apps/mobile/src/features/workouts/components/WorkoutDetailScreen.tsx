@@ -95,7 +95,7 @@ export function WorkoutDetailScreen({ sessionId, newPrsCount = 0 }: WorkoutDetai
             <Pressable
               onPress={() => void saveEdits()}
               disabled={saving}
-              className="min-h-[40px] items-center justify-center rounded-md bg-accent px-3.5"
+              className="min-h-[40px] items-center justify-center rounded-xl bg-accent px-3.5"
             >
               <Text className="text-[14px] font-semibold text-accent-ink">
                 {saving ? 'Guardando...' : 'Guardar'}
@@ -124,7 +124,7 @@ export function WorkoutDetailScreen({ sessionId, newPrsCount = 0 }: WorkoutDetai
               ]}
             />
 
-            <View className="flex-row items-center justify-between border-b border-line px-4 py-3">
+            <View className="flex-row items-center justify-between mx-4 mb-3 rounded-2xl bg-surface px-4 py-3">
               <Text className="text-[13px] text-ink-muted">
                 {session.rpe ? `RPE ${session.rpe}/10` : 'Sin RPE registrado'}
               </Text>
@@ -135,7 +135,7 @@ export function WorkoutDetailScreen({ sessionId, newPrsCount = 0 }: WorkoutDetai
             </View>
 
             {sessionPrs.length > 0 || newPrsCount > 0 ? (
-              <View className="gap-2 border-b border-line border-l-2 border-l-accent bg-surface px-4 py-3.5">
+              <View className="gap-2 mx-4 mb-3 rounded-2xl bg-surface px-4 py-3.5">
                 <View className="flex-row items-center gap-2">
                   <Award size={16} color={UI_COLORS.accent} strokeWidth={1.75} />
                   <Text className="text-[14px] font-semibold text-accent">
@@ -163,14 +163,14 @@ export function WorkoutDetailScreen({ sessionId, newPrsCount = 0 }: WorkoutDetai
             ) : null}
 
             {session.notes ? (
-              <View className="border-b border-line px-4 py-3">
+              <View className="mx-4 mb-3 rounded-2xl bg-surface px-4 py-3">
                 <Text className="text-[13px] font-medium text-ink-muted">Notas</Text>
                 <Text className="mt-1 text-[14px] text-ink">{session.notes}</Text>
               </View>
             ) : null}
           </>
         ) : (
-          <View className="gap-4 border-b border-line px-4 py-4">
+          <View className="gap-4 mx-4 mb-3 rounded-2xl bg-surface px-4 py-4">
             <TextField label="Título" value={activeData.title} onChangeText={updateDraftTitle} />
             <View className="gap-2">
               <Text className="text-[13px] font-medium text-ink-muted">RPE</Text>
@@ -181,7 +181,7 @@ export function WorkoutDetailScreen({ sessionId, newPrsCount = 0 }: WorkoutDetai
                     <Pressable
                       key={val}
                       onPress={() => updateDraftRpe(selected ? null : val)}
-                      className={`h-9 w-9 items-center justify-center rounded border ${
+                      className={`h-9 w-9 items-center justify-center rounded-lg border ${
                         selected ? 'border-accent bg-accent' : 'border-line bg-surface'
                       }`}
                     >
@@ -210,7 +210,7 @@ export function WorkoutDetailScreen({ sessionId, newPrsCount = 0 }: WorkoutDetai
         {activeData.exercises.map((ex, exIdx) => {
           const exInfo = exerciseById.get(ex.exerciseId);
           return (
-            <View key={ex.id} className="border-b border-line px-4 py-4">
+            <View key={ex.id} className="mx-4 mb-3 rounded-2xl bg-surface px-4 py-4">
               <Text className="text-[15px] font-semibold text-ink">
                 {exInfo?.name ?? 'Ejercicio'}
               </Text>
@@ -247,7 +247,7 @@ export function WorkoutDetailScreen({ sessionId, newPrsCount = 0 }: WorkoutDetai
                     <View key={set.id} className="flex-row items-center gap-2">
                       <Pressable
                         onPress={() => cycleDraftSetType(exIdx, setIdx)}
-                        className="min-h-[40px] w-24 justify-center rounded border border-line bg-surface px-2"
+                        className="min-h-[40px] w-24 justify-center rounded-lg border border-line bg-surface px-2"
                       >
                         <Text className="text-[12px] text-ink" numberOfLines={1}>
                           #{set.setNumber} {SET_TYPE_LABEL[set.setType]}
@@ -258,14 +258,14 @@ export function WorkoutDetailScreen({ sessionId, newPrsCount = 0 }: WorkoutDetai
                         onChangeText={(val) => updateDraftSetField(exIdx, setIdx, 'weight', val)}
                         keyboardType="decimal-pad"
                         style={{ fontVariant: ['tabular-nums'] }}
-                        className="min-h-[40px] flex-1 rounded border border-line bg-surface px-2 text-center text-[14px] text-ink"
+                        className="min-h-[40px] flex-1 rounded-lg border border-line bg-surface px-2 text-center text-[14px] text-ink"
                       />
                       <TextInput
                         value={String(set.reps)}
                         onChangeText={(val) => updateDraftSetField(exIdx, setIdx, 'reps', val)}
                         keyboardType="number-pad"
                         style={{ fontVariant: ['tabular-nums'] }}
-                        className="min-h-[40px] w-16 rounded border border-line bg-surface px-2 text-center text-[14px] text-ink"
+                        className="min-h-[40px] w-16 rounded-lg border border-line bg-surface px-2 text-center text-[14px] text-ink"
                       />
                     </View>
                   );
