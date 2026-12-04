@@ -1,3 +1,4 @@
+import { TurboModuleRegistry } from 'react-native';
 import type * as HealthConnect from 'react-native-health-connect';
 import type { StepReader } from './health-steps';
 
@@ -15,6 +16,12 @@ let cachedModule: HealthConnectModule | null | undefined;
 function loadModule(): HealthConnectModule | null {
   if (cachedModule !== undefined) {
     return cachedModule;
+  }
+  // Preguntar al registro nativo ANTES de cargar el paquete: en Expo Go, cargarlo dispara un
+  // invariant que React Native reporta como error aunque lo atrapemos.
+  if (TurboModuleRegistry.get('HealthConnect') == null) {
+    cachedModule = null;
+    return null;
   }
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports

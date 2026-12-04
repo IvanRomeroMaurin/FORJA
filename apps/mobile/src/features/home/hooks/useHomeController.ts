@@ -100,7 +100,7 @@ export function useHomeController() {
     openRoutineDetail: (routineId: string) =>
       router.push({ pathname: '/routine/[id]', params: { id: routineId } }),
     openRoutinesTab: () => router.push('/(tabs)/routines'),
-    openExercisesTab: () => router.push('/(tabs)/exercises'),
+    openExercisesTab: () => router.push('/exercises'),
     openProfileTab: () => router.push('/(tabs)/profile'),
   };
 }
