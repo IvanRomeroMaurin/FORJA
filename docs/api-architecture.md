@@ -267,3 +267,20 @@ El repo incluye skills en `.claude/skills/` para mantener el mismo nivel de cali
 | `nestjs-best-practices`                | Revisión de seguridad, DI y performance de un módulo terminado.                |
 | `turborepo-monorepo`                   | Cambios de pipelines o dependencias entre workspaces.                          |
 | `typescript-clean-code` / `clean-code` | Nombres, funciones chicas y eliminación de duplicación.                        |
+
+---
+
+## 9. Skills a consultar
+
+El repo incluye skills en `.claude/skills/` para mantener el mismo nivel de calidad al construir módulos:
+
+| Skill                                  | Cuándo                                                                         |
+| :------------------------------------- | :----------------------------------------------------------------------------- |
+| `forja-nueva-feature`                  | Receta completa de punta a punta para cualquier feature nueva en Forja.        |
+| `forja-pr-checklist`                   | Auditoría antes de abrir PR.                                                   |
+| `nestjs-modular-monolith`              | Cuando un use case necesita datos de otro módulo o evaluar límites de dominio. |
+| `nestjs-clean-typescript`              | Revisar SRP/DIP en entidades, puertos y use cases.                             |
+| `nestjs-patterns`                      | Crear o revisar módulos, guards, pipes o interceptors.                         |
+| `nestjs-best-practices`                | Revisión de seguridad, DI y performance de un módulo terminado.                |
+| `turborepo-monorepo`                   | Cambios de pipelines o dependencias entre workspaces.                          |
+| `typescript-clean-code` / `clean-code` | Nombres, funciones chicas y eliminación de duplicación.                        |
