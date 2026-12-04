@@ -22,6 +22,13 @@
       "when": 1796407910310,
       "tag": "0002_minor_sir_ram",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796410682564,
+      "tag": "0003_premium_captain_britain",
+      "breakpoints": true
     }
   ]
 }

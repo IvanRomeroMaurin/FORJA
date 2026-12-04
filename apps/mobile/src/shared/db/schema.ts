@@ -1,15 +1,28 @@
-import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
 import type {
+  CardioDiscipline,
+  CardioIntervalKind,
+  CardioMode,
   EquipmentType,
   ExerciseType,
   MuscleGroup,
   PersonalRecordType,
   SetType,
+  StepSource,
   WorkoutSessionStatus,
 } from '@forja/domain';
 
 export type SyncQueueStatus = 'PENDING' | 'FAILED';
 export type SyncOperation = 'CREATE' | 'UPDATE' | 'ARCHIVE' | 'DELETE';
+export type CardioLocalStatus = 'IN_PROGRESS' | 'COMPLETED';
 export type LocalSyncStatus = 'SYNCED' | 'PENDING';
 
 export const syncQueue = sqliteTable(
@@ -205,4 +218,70 @@ export const localPersonalRecords = sqliteTable(
     updatedAt: text('updated_at').notNull(),
   },
   (table) => [index('local_personal_records_user_ex_idx').on(table.userId, table.exerciseId)],
+);
+
+export const localCardioSessions = sqliteTable(
+  'cardio_sessions',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull(),
+    discipline: text('discipline').$type<CardioDiscipline>().notNull(),
+    mode: text('mode').$type<CardioMode>().notNull(),
+    status: text('status').$type<CardioLocalStatus>().notNull().default('COMPLETED'),
+    startedAt: text('started_at').notNull(),
+    durationSeconds: integer('duration_seconds').notNull().default(0),
+    // Reloj del modo en vivo: segundos acumulados + marca de la última reanudación (null = en pausa).
+    // Guardar timestamps y no un contador permite recuperar el cronómetro exacto tras un cierre de app.
+    clockBaseSeconds: integer('clock_base_seconds').notNull().default(0),
+    clockResumedAt: text('clock_resumed_at'),
+    openIntervalKind: text('open_interval_kind').$type<CardioIntervalKind>(),
+    openIntervalStartSeconds: integer('open_interval_start_seconds'),
+    effortMeters: integer('effort_meters'),
+    distanceKm: real('distance_km'),
+    rpe: integer('rpe'),
+    bodyWeightKgSnapshot: real('body_weight_kg_snapshot'),
+    estimatedCaloriesKcal: integer('estimated_calories_kcal').notNull().default(0),
+    notes: text('notes'),
+    syncStatus: text('sync_status').$type<LocalSyncStatus>().notNull().default('PENDING'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [
+    index('local_cardio_sessions_user_status_idx').on(table.userId, table.status),
+    index('local_cardio_sessions_user_started_idx').on(table.userId, table.startedAt),
+  ],
+);
+
+export const localCardioIntervals = sqliteTable(
+  'cardio_intervals',
+  {
+    id: text('id').primaryKey(),
+    cardioSessionId: text('cardio_session_id')
+      .notNull()
+      .references(() => localCardioSessions.id, { onDelete: 'cascade' }),
+    orderIndex: integer('order_index').notNull(),
+    kind: text('kind').$type<CardioIntervalKind>().notNull(),
+    durationSeconds: integer('duration_seconds').notNull(),
+    distanceMeters: integer('distance_meters'),
+  },
+  (table) => [
+    index('local_cardio_intervals_session_idx').on(table.cardioSessionId, table.orderIndex),
+  ],
+);
+
+export const localDailyStepLogs = sqliteTable(
+  'daily_step_logs',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull(),
+    date: text('date').notNull(),
+    steps: integer('steps').notNull(),
+    source: text('source').$type<StepSource>().notNull().default('MANUAL'),
+    distanceKm: real('distance_km').notNull().default(0),
+    estimatedCaloriesKcal: integer('estimated_calories_kcal').notNull().default(0),
+    syncStatus: text('sync_status').$type<LocalSyncStatus>().notNull().default('PENDING'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [uniqueIndex('local_daily_step_logs_user_date_uidx').on(table.userId, table.date)],
 );
