@@ -50,6 +50,41 @@ CREATE TABLE public.body_weight_logs (
 
 
 --
+-- Name: exercise_secondary_muscles; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.exercise_secondary_muscles (
+    exercise_id uuid NOT NULL,
+    muscle_group character varying(32) NOT NULL,
+    CONSTRAINT chk_exercise_secondary_muscles_group CHECK (((muscle_group)::text = ANY ((ARRAY['PECHO'::character varying, 'ESPALDA'::character varying, 'HOMBROS'::character varying, 'BICEPS'::character varying, 'TRICEPS'::character varying, 'ANTEBRAZOS'::character varying, 'ABDOMEN'::character varying, 'CUADRICEPS'::character varying, 'ISQUIOTIBIALES'::character varying, 'GLUTEOS'::character varying, 'GEMELOS'::character varying, 'CUERPO_COMPLETO'::character varying])::text[])))
+);
+
+
+--
+-- Name: exercises; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.exercises (
+    id uuid NOT NULL,
+    user_id uuid,
+    slug character varying(120),
+    name character varying(120) NOT NULL,
+    primary_muscle_group character varying(32) NOT NULL,
+    exercise_type character varying(24) NOT NULL,
+    equipment character varying(24) NOT NULL,
+    description text,
+    archived_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_exercises_equipment CHECK (((equipment)::text = ANY ((ARRAY['BARRA'::character varying, 'MANCUERNAS'::character varying, 'MAQUINA'::character varying, 'POLEA'::character varying, 'PESO_CORPORAL'::character varying, 'KETTLEBELL'::character varying, 'BANDA'::character varying, 'OTRO'::character varying])::text[]))),
+    CONSTRAINT chk_exercises_global_slug_invariant CHECK ((((user_id IS NULL) AND (slug IS NOT NULL)) OR ((user_id IS NOT NULL) AND (slug IS NULL)))),
+    CONSTRAINT chk_exercises_name_length CHECK ((char_length(btrim((name)::text)) >= 2)),
+    CONSTRAINT chk_exercises_primary_muscle_group CHECK (((primary_muscle_group)::text = ANY ((ARRAY['PECHO'::character varying, 'ESPALDA'::character varying, 'HOMBROS'::character varying, 'BICEPS'::character varying, 'TRICEPS'::character varying, 'ANTEBRAZOS'::character varying, 'ABDOMEN'::character varying, 'CUADRICEPS'::character varying, 'ISQUIOTIBIALES'::character varying, 'GLUTEOS'::character varying, 'GEMELOS'::character varying, 'CUERPO_COMPLETO'::character varying])::text[]))),
+    CONSTRAINT chk_exercises_type CHECK (((exercise_type)::text = ANY ((ARRAY['COMPUESTO'::character varying, 'AISLAMIENTO'::character varying])::text[])))
+);
+
+
+--
 -- Name: refresh_tokens; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -131,6 +166,30 @@ ALTER TABLE ONLY public.body_weight_logs
 
 
 --
+-- Name: exercise_secondary_muscles exercise_secondary_muscles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exercise_secondary_muscles
+    ADD CONSTRAINT exercise_secondary_muscles_pkey PRIMARY KEY (exercise_id, muscle_group);
+
+
+--
+-- Name: exercises exercises_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exercises
+    ADD CONSTRAINT exercises_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: exercises exercises_slug_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exercises
+    ADD CONSTRAINT exercises_slug_unique UNIQUE (slug);
+
+
+--
 -- Name: refresh_tokens refresh_tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -186,6 +245,34 @@ CREATE INDEX body_weight_logs_user_recorded_idx ON public.body_weight_logs USING
 
 
 --
+-- Name: exercise_secondary_muscles_group_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX exercise_secondary_muscles_group_idx ON public.exercise_secondary_muscles USING btree (muscle_group);
+
+
+--
+-- Name: exercises_primary_muscle_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX exercises_primary_muscle_idx ON public.exercises USING btree (primary_muscle_group);
+
+
+--
+-- Name: exercises_type_equipment_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX exercises_type_equipment_idx ON public.exercises USING btree (exercise_type, equipment);
+
+
+--
+-- Name: exercises_user_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX exercises_user_id_idx ON public.exercises USING btree (user_id);
+
+
+--
 -- Name: refresh_tokens_expires_at_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -212,6 +299,22 @@ CREATE INDEX refresh_tokens_user_id_idx ON public.refresh_tokens USING btree (us
 
 ALTER TABLE ONLY public.body_weight_logs
     ADD CONSTRAINT body_weight_logs_user_id_users_id_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: exercise_secondary_muscles exercise_secondary_muscles_exercise_id_exercises_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exercise_secondary_muscles
+    ADD CONSTRAINT exercise_secondary_muscles_exercise_id_exercises_id_fk FOREIGN KEY (exercise_id) REFERENCES public.exercises(id) ON DELETE CASCADE;
+
+
+--
+-- Name: exercises exercises_user_id_users_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exercises
+    ADD CONSTRAINT exercises_user_id_users_id_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --

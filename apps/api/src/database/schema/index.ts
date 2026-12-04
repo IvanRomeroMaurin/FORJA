@@ -2,3 +2,4 @@
 // Cada módulo agrega aquí su archivo `<modulo>.schema.ts` y lo reexporta.
 export * from './auth.schema';
 export * from './profile.schema';
+export * from './exercises.schema';

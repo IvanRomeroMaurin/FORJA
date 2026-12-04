@@ -8,6 +8,13 @@
       "when": 1796400435257,
       "tag": "0000_create_auth_and_profile_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796402424354,
+      "tag": "0001_create_exercises_tables",
+      "breakpoints": true
     }
   ]
 }
