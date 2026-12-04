@@ -2,6 +2,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Play } from 'lucide-react-native';
 import { kgToLb } from '@forja/domain';
 import { CardioHomeSection, StepsTodayCard } from '@/features/activity';
+import { StreakWeekSection } from '@/features/progress';
 import { ListRow } from '@/shared/ui/ListRow';
 import { PrimaryButton } from '@/shared/ui/PrimaryButton';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
@@ -64,6 +65,8 @@ export function HomeScreen() {
             { label: 'Objetivo', value: String(weeklyWorkoutDaysGoal), unit: 'días/sem' },
           ]}
         />
+
+        <StreakWeekSection />
 
         <StepsTodayCard />
 

@@ -1,0 +1,35 @@
+import { useMemo } from 'react';
+import { useRouter } from 'expo-router';
+import { startOfWeekDateKey, summarizeWeek } from '@forja/domain';
+import { useActivitySnapshot } from './useActivitySnapshot';
+
+export function useDashboardController() {
+  const router = useRouter();
+  const activity = useActivitySnapshot();
+  const weekStart = startOfWeekDateKey(activity.todayKey);
+
+  const week = useMemo(
+    () =>
+      summarizeWeek(weekStart, {
+        workouts: activity.snapshot.workouts.map((w) => ({
+          dateKey: w.dateKey,
+          durationMinutes: w.durationMinutes,
+          volumeKg: w.volumeKg,
+        })),
+        cardio: activity.snapshot.cardio,
+        stepLogs: activity.snapshot.stepLogs,
+        activeDays: activity.activeDays,
+      }),
+    [activity.snapshot, activity.activeDays, weekStart],
+  );
+
+  return {
+    streak: activity.streak,
+    week,
+    weightUnit: activity.weightUnit,
+    distanceUnit: activity.distanceUnit,
+    loaded: activity.loaded,
+    openHistory: () => router.push('/(tabs)/history'),
+    openProgress: () => router.push('/progress'),
+  };
+}

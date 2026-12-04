@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Activity, Dumbbell, Layers, User } from 'lucide-react-native';
+import { Activity, CalendarDays, Dumbbell, Layers, User } from 'lucide-react-native';
 import { UI_COLORS } from '@/shared/ui/tokens';
 
 export default function MainTabsLayout() {
@@ -34,6 +34,13 @@ export default function MainTabsLayout() {
         options={{
           title: 'Hoy',
           tabBarIcon: ({ color }) => <Activity size={21} color={color} strokeWidth={1.75} />,
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: 'Historial',
+          tabBarIcon: ({ color }) => <CalendarDays size={21} color={color} strokeWidth={1.75} />,
         }}
       />
       <Tabs.Screen
