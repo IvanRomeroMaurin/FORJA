@@ -3,6 +3,8 @@ export * from './utils/units';
 export * from './utils/uuid';
 export * from './utils/biometrics';
 export * from './calculations/strength';
+export * from './calculations/metabolic';
+export * from './calculations/personal-records';
 export * from './contracts/health.schema';
 export * from './contracts/auth.schema';
 export * from './contracts/profile.schema';
