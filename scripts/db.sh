@@ -55,7 +55,7 @@ cmd_new() {
     exit 1
   fi
   echo "Generando nueva migración Drizzle: $name"
-  pnpm --filter @forja/api db:generate -- --name "$name"
+  pnpm --filter @forja/api db:generate --name "$name"
 }
 
 cmd_validate() {
