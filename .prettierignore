@@ -8,6 +8,7 @@ pnpm-lock.yaml
 db/schema.generated.sql
 apps/api/drizzle
 apps/mobile/drizzle
+apps/mobile/expo-env.d.ts
 docs/referencia
 .claude/skills/clean-code
 .claude/skills/nestjs-best-practices

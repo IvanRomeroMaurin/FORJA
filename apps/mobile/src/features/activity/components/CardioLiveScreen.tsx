@@ -1,0 +1,139 @@
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { formatClock, formatPace } from '@/shared/lib/format';
+import { PrimaryButton } from '@/shared/ui/PrimaryButton';
+import { ScreenHeader } from '@/shared/ui/ScreenHeader';
+import { StatStrip } from '@/shared/ui/StatStrip';
+import { StatusText } from '@/shared/ui/StatusText';
+import { TextField } from '@/shared/ui/TextField';
+import { UI_COLORS } from '@/shared/ui/tokens';
+import { UnderlineTabs } from '@/shared/ui/UnderlineTabs';
+import { DISCIPLINE_LABEL, DISCIPLINE_ORDER } from '../hooks/activity-format';
+import { useCardioLiveController } from '../hooks/useCardioLiveController';
+import { CardioFinishSheet } from './CardioFinishSheet';
+
+export function CardioLiveScreen() {
+  const c = useCardioLiveController();
+
+  if (c.loading) {
+    return (
+      <View className="flex-1 items-center justify-center bg-canvas">
+        <ActivityIndicator color={UI_COLORS.accent} size="large" />
+      </View>
+    );
+  }
+
+  if (!c.session) {
+    return (
+      <View className="flex-1 bg-canvas">
+        <ScreenHeader title="Cardio en vivo" onBack={c.goBack} />
+        <UnderlineTabs
+          scrollable
+          items={DISCIPLINE_ORDER.map((key) => ({ key, label: DISCIPLINE_LABEL[key] }))}
+          activeKey={c.discipline}
+          onChange={c.setDiscipline}
+        />
+        <ScrollView
+          contentContainerStyle={{ padding: 16, gap: 16 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {c.discipline === 'SPRINT' ? (
+            <TextField
+              label="Metros por esfuerzo (opcional)"
+              value={c.effortMetersInput}
+              onChangeText={c.setEffortMetersInput}
+              keyboardType="number-pad"
+              helperText="Cada bloque de esfuerzo que marques usará esta distancia."
+            />
+          ) : null}
+          <PrimaryButton label="Iniciar" onPress={() => void c.start()} />
+        </ScrollView>
+      </View>
+    );
+  }
+
+  const paceUnit = c.distanceUnit === 'mi' ? 'min/mi' : 'min/km';
+  const openKind = c.session.openIntervalKind;
+
+  return (
+    <View className="flex-1 bg-canvas">
+      <ScreenHeader
+        title={DISCIPLINE_LABEL[c.session.discipline]}
+        subtitle={c.running ? 'En curso' : 'En pausa'}
+        onBack={c.goBack}
+        rightAction={
+          <Pressable
+            onPress={() => c.setFinishOpen(true)}
+            className="min-h-[40px] items-center justify-center rounded-md bg-accent px-3.5"
+            accessibilityRole="button"
+          >
+            <Text className="text-[14px] font-semibold text-accent-ink">Finalizar</Text>
+          </Pressable>
+        }
+      />
+      <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
+        <View className="items-center border-b border-line py-8">
+          <Text
+            style={{ fontVariant: ['tabular-nums'] }}
+            className="text-[56px] font-bold text-ink"
+            accessibilityLabel="Tiempo transcurrido"
+          >
+            {formatClock(c.elapsedSeconds)}
+          </Text>
+          {!c.running ? <StatusText label="Pausado" tone="pending" /> : null}
+        </View>
+
+        <StatStrip
+          items={[
+            { label: 'Ritmo', value: formatPace(c.paceDisplayValue), unit: paceUnit },
+            { label: 'Calorías', value: String(c.caloriesKcal), unit: 'kcal' },
+            { label: 'Bloques', value: String(c.session.intervals.length) },
+          ]}
+        />
+
+        {openKind ? (
+          <View className="flex-row items-center justify-between border-b border-line px-4 py-3">
+            <StatusText
+              label={openKind === 'EFFORT' ? 'Esfuerzo' : 'Pausa'}
+              tone={openKind === 'EFFORT' ? 'active' : 'neutral'}
+            />
+            <Text
+              style={{ fontVariant: ['tabular-nums'] }}
+              className="text-[17px] font-semibold text-ink"
+            >
+              {formatClock(c.blockSeconds)}
+            </Text>
+          </View>
+        ) : null}
+
+        <View className="gap-2 px-4 pt-4">
+          <PrimaryButton
+            label={c.running ? 'Pausar' : 'Reanudar'}
+            onPress={c.togglePause}
+            variant={c.running ? 'secondary' : 'primary'}
+          />
+          <PrimaryButton
+            label={openKind === 'EFFORT' ? 'Pasar a pausa' : 'Iniciar esfuerzo'}
+            onPress={c.toggleInterval}
+            variant="secondary"
+            disabled={!c.running}
+          />
+          <PrimaryButton label="Descartar sesión" onPress={c.confirmDiscard} variant="dangerSoft" />
+        </View>
+      </ScrollView>
+
+      <CardioFinishSheet
+        visible={c.finishOpen}
+        distanceUnit={c.distanceUnit}
+        distance={c.distanceInput}
+        rpe={c.rpe}
+        notes={c.notes}
+        finishing={c.finishing}
+        onClose={() => c.setFinishOpen(false)}
+        onDistanceChange={c.setDistanceInput}
+        onRpeChange={c.setRpe}
+        onNotesChange={c.setNotes}
+        onConfirm={() => void c.confirmFinish()}
+      />
+    </View>
+  );
+}
