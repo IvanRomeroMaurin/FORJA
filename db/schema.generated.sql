@@ -105,6 +105,65 @@ CREATE TABLE public.refresh_tokens (
 
 
 --
+-- Name: routine_day_exercises; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.routine_day_exercises (
+    id uuid NOT NULL,
+    routine_day_id uuid NOT NULL,
+    exercise_id uuid NOT NULL,
+    order_index smallint NOT NULL,
+    target_sets smallint NOT NULL,
+    target_reps_min smallint NOT NULL,
+    target_reps_max smallint NOT NULL,
+    rest_seconds smallint DEFAULT 90 NOT NULL,
+    notes text,
+    CONSTRAINT chk_routine_day_exercises_order_non_negative CHECK ((order_index >= 0)),
+    CONSTRAINT chk_routine_day_exercises_reps_max CHECK ((((target_reps_max >= 1) AND (target_reps_max <= 200)) AND (target_reps_max >= target_reps_min))),
+    CONSTRAINT chk_routine_day_exercises_reps_min CHECK (((target_reps_min >= 1) AND (target_reps_min <= 200))),
+    CONSTRAINT chk_routine_day_exercises_rest_seconds CHECK (((rest_seconds >= 15) AND (rest_seconds <= 600))),
+    CONSTRAINT chk_routine_day_exercises_target_sets CHECK (((target_sets >= 1) AND (target_sets <= 20)))
+);
+
+
+--
+-- Name: routine_days; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.routine_days (
+    id uuid NOT NULL,
+    routine_id uuid NOT NULL,
+    name character varying(100) NOT NULL,
+    order_index smallint NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_routine_days_name_length CHECK ((char_length(btrim((name)::text)) >= 2)),
+    CONSTRAINT chk_routine_days_order_non_negative CHECK ((order_index >= 0))
+);
+
+
+--
+-- Name: routines; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.routines (
+    id uuid NOT NULL,
+    user_id uuid,
+    slug character varying(120),
+    name character varying(120) NOT NULL,
+    description text,
+    is_template boolean DEFAULT false NOT NULL,
+    is_active boolean DEFAULT false NOT NULL,
+    archived_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_routines_archived_not_active CHECK (((archived_at IS NULL) OR (is_active = false))),
+    CONSTRAINT chk_routines_name_length CHECK ((char_length(btrim((name)::text)) >= 2)),
+    CONSTRAINT chk_routines_template_ownership CHECK ((((is_template = true) AND (user_id IS NULL) AND (slug IS NOT NULL) AND (is_active = false)) OR ((is_template = false) AND (user_id IS NOT NULL) AND (slug IS NULL))))
+);
+
+
+--
 -- Name: user_preferences; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -206,6 +265,38 @@ ALTER TABLE ONLY public.refresh_tokens
 
 
 --
+-- Name: routine_day_exercises routine_day_exercises_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.routine_day_exercises
+    ADD CONSTRAINT routine_day_exercises_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: routine_days routine_days_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.routine_days
+    ADD CONSTRAINT routine_days_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: routines routines_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.routines
+    ADD CONSTRAINT routines_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: routines routines_slug_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.routines
+    ADD CONSTRAINT routines_slug_unique UNIQUE (slug);
+
+
+--
 -- Name: user_preferences user_preferences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -294,6 +385,41 @@ CREATE INDEX refresh_tokens_user_id_idx ON public.refresh_tokens USING btree (us
 
 
 --
+-- Name: routine_day_exercises_day_order_uidx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX routine_day_exercises_day_order_uidx ON public.routine_day_exercises USING btree (routine_day_id, order_index);
+
+
+--
+-- Name: routine_day_exercises_exercise_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX routine_day_exercises_exercise_id_idx ON public.routine_day_exercises USING btree (exercise_id);
+
+
+--
+-- Name: routine_days_routine_order_uidx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX routine_days_routine_order_uidx ON public.routine_days USING btree (routine_id, order_index);
+
+
+--
+-- Name: routines_one_active_per_user_uidx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX routines_one_active_per_user_uidx ON public.routines USING btree (user_id) WHERE ((is_active = true) AND (archived_at IS NULL));
+
+
+--
+-- Name: routines_user_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX routines_user_id_idx ON public.routines USING btree (user_id);
+
+
+--
 -- Name: body_weight_logs body_weight_logs_user_id_users_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -331,6 +457,38 @@ ALTER TABLE ONLY public.refresh_tokens
 
 ALTER TABLE ONLY public.refresh_tokens
     ADD CONSTRAINT refresh_tokens_user_id_users_id_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: routine_day_exercises routine_day_exercises_exercise_id_exercises_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.routine_day_exercises
+    ADD CONSTRAINT routine_day_exercises_exercise_id_exercises_id_fk FOREIGN KEY (exercise_id) REFERENCES public.exercises(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: routine_day_exercises routine_day_exercises_routine_day_id_routine_days_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.routine_day_exercises
+    ADD CONSTRAINT routine_day_exercises_routine_day_id_routine_days_id_fk FOREIGN KEY (routine_day_id) REFERENCES public.routine_days(id) ON DELETE CASCADE;
+
+
+--
+-- Name: routine_days routine_days_routine_id_routines_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.routine_days
+    ADD CONSTRAINT routine_days_routine_id_routines_id_fk FOREIGN KEY (routine_id) REFERENCES public.routines(id) ON DELETE CASCADE;
+
+
+--
+-- Name: routines routines_user_id_users_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.routines
+    ADD CONSTRAINT routines_user_id_users_id_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --

@@ -15,6 +15,13 @@
       "when": 1796402424354,
       "tag": "0001_create_exercises_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796403090424,
+      "tag": "0002_create_routines_tables",
+      "breakpoints": true
     }
   ]
 }

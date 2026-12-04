@@ -11,7 +11,7 @@
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",
     "db:migrate": "tsx src/database/migrate.ts",
-    "db:seed": "tsx src/database/seed-exercises.ts",
+    "db:seed": "tsx src/database/seed-exercises.ts && tsx src/database/seed-routines.ts",
     "db:studio": "drizzle-kit studio",
     "clean": "rm -rf dist coverage"
   },
