@@ -39,6 +39,12 @@ export const DOMAIN_ERROR_HTTP_MAP: Record<string, HttpStatus> = {
   BodyWeightLogForbiddenError: HttpStatus.FORBIDDEN,
   CannotDeleteLastBodyWeightLogError: HttpStatus.CONFLICT,
   UserPreferencesNotFoundError: HttpStatus.NOT_FOUND,
+
+  // Módulo exercises
+  ExerciseNotFoundError: HttpStatus.NOT_FOUND,
+  ExerciseForbiddenError: HttpStatus.FORBIDDEN,
+  ExerciseAlreadyArchivedError: HttpStatus.CONFLICT,
+  InvalidSecondaryMusclesError: HttpStatus.UNPROCESSABLE_ENTITY,
 };
 
 const DEFAULT_STATUS = HttpStatus.UNPROCESSABLE_ENTITY;
