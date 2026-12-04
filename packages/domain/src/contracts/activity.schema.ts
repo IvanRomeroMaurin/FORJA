@@ -10,7 +10,7 @@ export const CARDIO_INTERVAL_KINDS = ['EFFORT', 'REST'] as const;
 export const CardioIntervalKindSchema = z.enum(CARDIO_INTERVAL_KINDS);
 export type CardioIntervalKind = z.infer<typeof CardioIntervalKindSchema>;
 
-export const STEP_SOURCES = ['MANUAL', 'HEALTH_CONNECT'] as const;
+export const STEP_SOURCES = ['MANUAL', 'HEALTH_CONNECT', 'DEVICE_SENSOR'] as const;
 export const StepSourceSchema = z.enum(STEP_SOURCES);
 export type StepSource = z.infer<typeof StepSourceSchema>;
 

@@ -77,6 +77,12 @@ describe('Módulo 5 — Contratos de actividad', () => {
     expect(
       UpsertDailyStepsSchema.safeParse({ steps: 8000, source: 'HEALTH_CONNECT' }).success,
     ).toBe(true);
+    expect(UpsertDailyStepsSchema.safeParse({ steps: 8000, source: 'DEVICE_SENSOR' }).success).toBe(
+      true,
+    );
+    expect(UpsertDailyStepsSchema.safeParse({ steps: 8000, source: 'DEVICE_SENSOR' }).success).toBe(
+      true,
+    );
     expect(UpsertDailyStepsSchema.safeParse({ steps: -1, source: 'MANUAL' }).success).toBe(false);
     expect(UpsertDailyStepsSchema.safeParse({ steps: 1.5, source: 'MANUAL' }).success).toBe(false);
     expect(UpsertDailyStepsSchema.safeParse({ steps: 10, source: 'WATCH' }).success).toBe(false);

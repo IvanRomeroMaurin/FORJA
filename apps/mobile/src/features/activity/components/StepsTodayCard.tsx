@@ -1,12 +1,12 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Footprints } from 'lucide-react-native';
 import { BottomSheet } from '@/shared/ui/BottomSheet';
 import { Card } from '@/shared/ui/Card';
-import { ProgressRing } from '@/shared/ui/ProgressRing';
-import { UI_COLORS } from '@/shared/ui/tokens';
 import { PrimaryButton } from '@/shared/ui/PrimaryButton';
+import { ProgressRing } from '@/shared/ui/ProgressRing';
 import { StatusText } from '@/shared/ui/StatusText';
 import { TextField } from '@/shared/ui/TextField';
+import { UI_COLORS } from '@/shared/ui/tokens';
 import { useStepsTodayController } from '../hooks/useStepsTodayController';
 
 export function StepsTodayCard() {
@@ -14,8 +14,13 @@ export function StepsTodayCard() {
 
   return (
     <View className="pt-2">
-      <Card onPress={steps.openSheet} accessibilityLabel="Pasos de hoy, tocá para editar">
-        <View className="flex-row items-center gap-5">
+      <Card>
+        <Pressable
+          onPress={steps.openSheet}
+          className="flex-row items-center gap-5 active:opacity-80"
+          accessibilityRole="button"
+          accessibilityLabel="Pasos de hoy, tocá para editar"
+        >
           <ProgressRing progress={steps.progress} size={124} strokeWidth={12}>
             <Footprints size={22} color={UI_COLORS.accent} strokeWidth={2} />
             <Text
@@ -42,11 +47,28 @@ export function StepsTodayCard() {
               {steps.distanceDisplay.toLocaleString('es-AR', { maximumFractionDigits: 1 })}{' '}
               {steps.distanceUnit} · {steps.caloriesKcal} kcal
             </Text>
-            {!steps.hasLog ? (
-              <Text className="mt-1 text-[13px] font-semibold text-accent">Tocá para cargar</Text>
+            {!steps.hasLog && steps.sensorStatus !== 'NEEDS_PERMISSION' ? (
+              <Text className="mt-1 text-[13px] font-semibold text-accent">
+                {steps.sensorStatus === 'READY' ? 'Contador automático activo' : 'Tocá para cargar'}
+              </Text>
             ) : null}
           </View>
-        </View>
+        </Pressable>
+
+        {steps.sensorStatus === 'NEEDS_PERMISSION' ? (
+          <View className="mt-4 gap-2 border-t border-line pt-3">
+            <PrimaryButton
+              label="Activar contador automático"
+              onPress={() => void steps.enableStepCounter()}
+              loading={steps.enabling}
+              variant="secondary"
+              size="sm"
+            />
+            {steps.sensorError ? (
+              <Text className="text-[12px] text-ink-muted">{steps.sensorError}</Text>
+            ) : null}
+          </View>
+        ) : null}
       </Card>
 
       <BottomSheet visible={steps.sheetOpen} title="Pasos de hoy" onClose={steps.closeSheet}>
@@ -57,7 +79,11 @@ export function StepsTodayCard() {
             onChangeText={steps.setInput}
             keyboardType="number-pad"
             error={steps.error}
-            helperText="Se estiman distancia y calorías con tu altura y peso."
+            helperText={
+              steps.sensorStatus === 'READY'
+                ? 'Contador automático activo (sincroniza últimos 7 días). Podés ajustar el total manualmente.'
+                : 'Se estiman distancia y calorías con tu altura y peso.'
+            }
             autoFocus
           />
           <PrimaryButton label="Guardar" onPress={() => void steps.save()} loading={steps.saving} />

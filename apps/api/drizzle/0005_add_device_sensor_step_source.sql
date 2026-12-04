@@ -1,0 +1,2 @@
+ALTER TABLE "daily_step_logs" DROP CONSTRAINT "chk_daily_step_logs_source";--> statement-breakpoint
+ALTER TABLE "daily_step_logs" ADD CONSTRAINT "chk_daily_step_logs_source" CHECK ("daily_step_logs"."source" IN ('MANUAL', 'HEALTH_CONNECT', 'DEVICE_SENSOR'));

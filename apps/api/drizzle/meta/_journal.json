@@ -36,6 +36,13 @@
       "when": 1796410313321,
       "tag": "0004_module5_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796415850659,
+      "tag": "0005_add_device_sensor_step_source",
+      "breakpoints": true
     }
   ]
 }

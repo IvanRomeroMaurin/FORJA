@@ -7,7 +7,10 @@ import {
   isGpsSignalFresh,
   resetGpsAnchor,
 } from '@mobile/features/activity/store/gps-track';
-import { shouldAdoptHealthSteps } from '@mobile/features/activity/store/health-steps-policy';
+import {
+  recentStepDates,
+  shouldAdoptHealthSteps,
+} from '@mobile/features/activity/store/health-steps-policy';
 
 const T0 = 1_700_000_000_000;
 // ~0.0009° de latitud ≈ 100 m
@@ -118,13 +121,32 @@ describe('shouldAdoptHealthSteps', () => {
     expect(shouldAdoptHealthSteps(null, 0)).toBe(false);
   });
 
-  it('keeps following Health Connect once it is the source', () => {
+  it('keeps following automatic step sources once they are the source', () => {
+    expect(shouldAdoptHealthSteps({ steps: 5000, source: 'DEVICE_SENSOR' }, 5200)).toBe(true);
+    expect(shouldAdoptHealthSteps({ steps: 5000, source: 'DEVICE_SENSOR' }, 5000)).toBe(false);
     expect(shouldAdoptHealthSteps({ steps: 5000, source: 'HEALTH_CONNECT' }, 5200)).toBe(true);
-    expect(shouldAdoptHealthSteps({ steps: 5000, source: 'HEALTH_CONNECT' }, 5000)).toBe(false);
   });
 
-  it('does not overwrite a higher manual entry, but takes a higher Health Connect value', () => {
+  it('does not overwrite a higher manual entry, but takes a higher sensor value', () => {
     expect(shouldAdoptHealthSteps({ steps: 9000, source: 'MANUAL' }, 6000)).toBe(false);
     expect(shouldAdoptHealthSteps({ steps: 4000, source: 'MANUAL' }, 6000)).toBe(true);
+  });
+});
+
+describe('recentStepDates', () => {
+  it('returns the last 7 local dates ending in today, oldest first', () => {
+    expect(recentStepDates('2026-12-04')).toEqual([
+      '2026-11-28',
+      '2026-11-29',
+      '2026-11-30',
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+      '2026-12-04',
+    ]);
+  });
+
+  it('clamps non-positive counts to today only', () => {
+    expect(recentStepDates('2026-12-04', 0)).toEqual(['2026-12-04']);
   });
 });

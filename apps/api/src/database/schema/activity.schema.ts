@@ -103,7 +103,10 @@ export const dailyStepLogs = pgTable(
   (table) => [
     uniqueIndex('daily_step_logs_user_date_uidx').on(table.userId, table.date),
     check('chk_daily_step_logs_steps_range', sql`${table.steps} BETWEEN 0 AND 200000`),
-    check('chk_daily_step_logs_source', sql`${table.source} IN ('MANUAL', 'HEALTH_CONNECT')`),
+    check(
+      'chk_daily_step_logs_source',
+      sql`${table.source} IN ('MANUAL', 'HEALTH_CONNECT', 'DEVICE_SENSOR')`,
+    ),
     check('chk_daily_step_logs_calories_non_negative', sql`${table.estimatedCaloriesKcal} >= 0`),
   ],
 );

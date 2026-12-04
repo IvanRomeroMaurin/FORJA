@@ -11,6 +11,7 @@
   },
   "include": [
     "src/**/*",
+    "modules/**/*",
     "nativewind-env.d.ts",
     "drizzle.config.ts",
     ".expo/types/**/*.ts",

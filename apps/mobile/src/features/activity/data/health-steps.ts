@@ -1,19 +1,19 @@
 import type { StepSource } from '@forja/domain';
-import { healthConnectStepReader } from './health-connect';
+import { deviceStepReader } from './device-steps';
 
 export type StepReaderStatus = 'UNAVAILABLE' | 'NEEDS_PERMISSION' | 'READY';
 
-/** Fuente del sistema que entrega los pasos de un día (hoy, Health Connect en Android). */
+/** Fuente nativa del dispositivo que entrega los pasos de un día local. */
 export interface StepReader {
   readonly source: StepSource;
   getStatus(): Promise<StepReaderStatus>;
-  /** Abre el diálogo de permisos del sistema; `true` si quedó concedido. */
+  /** Pide el permiso del sistema y activa la grabación local; `true` si quedó listo. */
   requestAccess(): Promise<boolean>;
   /** Pasos acumulados del día local `YYYY-MM-DD`, o `null` si no hay permiso o dato. */
   readStepsForDate(date: string): Promise<number | null>;
 }
 
-let activeStepReader: StepReader = healthConnectStepReader;
+let activeStepReader: StepReader = deviceStepReader;
 
 export function getStepReader(): StepReader {
   return activeStepReader;

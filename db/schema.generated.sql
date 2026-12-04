@@ -109,7 +109,7 @@ CREATE TABLE public.daily_step_logs (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT chk_daily_step_logs_calories_non_negative CHECK ((estimated_calories_kcal >= 0)),
-    CONSTRAINT chk_daily_step_logs_source CHECK (((source)::text = ANY ((ARRAY['MANUAL'::character varying, 'HEALTH_CONNECT'::character varying])::text[]))),
+    CONSTRAINT chk_daily_step_logs_source CHECK (((source)::text = ANY ((ARRAY['MANUAL'::character varying, 'HEALTH_CONNECT'::character varying, 'DEVICE_SENSOR'::character varying])::text[]))),
     CONSTRAINT chk_daily_step_logs_steps_range CHECK (((steps >= 0) AND (steps <= 200000)))
 );
 
