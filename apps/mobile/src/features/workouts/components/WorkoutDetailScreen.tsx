@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Award, Pencil } from 'lucide-react-native';
+import { Award, Pencil, Share2 } from 'lucide-react-native';
 import { type SetType, kgToLb } from '@forja/domain';
 import { PrimaryButton } from '@/shared/ui/PrimaryButton';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
+import { type ShareSummaryStat } from '@/shared/ui/ShareSummaryCard';
+import { ShareSummaryModal } from '@/shared/ui/ShareSummaryModal';
 import { StatStrip } from '@/shared/ui/StatStrip';
 import { StatusText } from '@/shared/ui/StatusText';
 import { TextField } from '@/shared/ui/TextField';
@@ -24,6 +27,7 @@ interface WorkoutDetailScreenProps {
 }
 
 export function WorkoutDetailScreen({ sessionId, newPrsCount = 0 }: WorkoutDetailScreenProps) {
+  const [shareOpen, setShareOpen] = useState(false);
   const {
     loading,
     session,
@@ -84,6 +88,26 @@ export function WorkoutDetailScreen({ sessionId, newPrsCount = 0 }: WorkoutDetai
       ? Math.round(kgToLb(session.totalEffectiveVolumeKg)).toLocaleString('es-AR')
       : Math.round(session.totalEffectiveVolumeKg).toLocaleString('es-AR');
 
+  const completedSetsCount = session.exercises.reduce(
+    (sum, ex) => sum + ex.sets.filter((set) => set.completed).length,
+    0,
+  );
+  const shareStats: ShareSummaryStat[] = [
+    { label: 'Volumen', value: volumeDisplay, unit: weightUnit },
+    { label: 'Duración', value: String(session.durationMinutes), unit: 'min' },
+    { label: 'Series', value: String(completedSetsCount) },
+    { label: 'Calorías', value: String(session.estimatedCaloriesKcal), unit: 'kcal' },
+  ];
+  const shareHighlights = session.exercises
+    .map((ex) => exerciseById.get(ex.exerciseId)?.name)
+    .filter((name): name is string => Boolean(name));
+  const sharePrBanner =
+    sessionPrs.length > 0
+      ? sessionPrs.length === 1
+        ? '1 récord personal'
+        : `${sessionPrs.length} récords personales`
+      : null;
+
   return (
     <View className="flex-1 bg-canvas">
       <ScreenHeader
@@ -102,13 +126,22 @@ export function WorkoutDetailScreen({ sessionId, newPrsCount = 0 }: WorkoutDetai
               </Text>
             </Pressable>
           ) : (
-            <Pressable
-              onPress={startEditing}
-              className="min-h-[44px] flex-row items-center gap-1.5 px-2"
-            >
-              <Pencil size={16} color={UI_COLORS.ink} strokeWidth={1.75} />
-              <Text className="text-[14px] font-medium text-ink">Editar</Text>
-            </Pressable>
+            <View className="flex-row items-center gap-1">
+              <Pressable
+                accessibilityLabel="Compartir resumen"
+                onPress={() => setShareOpen(true)}
+                className="min-h-[44px] min-w-[40px] items-center justify-center rounded-xl active:opacity-70"
+              >
+                <Share2 size={19} color={UI_COLORS.ink} strokeWidth={1.85} />
+              </Pressable>
+              <Pressable
+                onPress={startEditing}
+                className="min-h-[44px] flex-row items-center gap-1.5 px-2"
+              >
+                <Pencil size={16} color={UI_COLORS.ink} strokeWidth={1.75} />
+                <Text className="text-[14px] font-medium text-ink">Editar</Text>
+              </Pressable>
+            </View>
           )
         }
       />
@@ -276,11 +309,24 @@ export function WorkoutDetailScreen({ sessionId, newPrsCount = 0 }: WorkoutDetai
         })}
 
         {!editing ? (
-          <View className="px-4 pt-5">
+          <View className="gap-2 px-4 pt-5">
+            <PrimaryButton label="Compartir resumen" onPress={() => setShareOpen(true)} />
             <PrimaryButton label="Eliminar sesión" onPress={confirmDelete} variant="dangerSoft" />
           </View>
         ) : null}
       </ScrollView>
+
+      <ShareSummaryModal
+        visible={shareOpen}
+        onClose={() => setShareOpen(false)}
+        kind="gym"
+        badgeLabel="GYM"
+        title={session.title}
+        dateLabel={dateLabel}
+        stats={shareStats}
+        highlights={shareHighlights}
+        prBanner={sharePrBanner}
+      />
     </View>
   );
 }

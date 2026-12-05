@@ -60,7 +60,15 @@
             "minSdkVersion": 26
           }
         }
-      ]
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Forja usa la cámara para sacar una foto de fondo para tu resumen de entrenamiento.",
+          "photosPermission": "Forja accede a tu galería para elegir una foto de fondo para tu resumen de entrenamiento."
+        }
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true

@@ -1,8 +1,13 @@
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Share2 } from 'lucide-react-native';
+import { projectRouteToViewport } from '@forja/domain';
 import { formatClock, formatPace } from '@/shared/lib/format';
 import { ListRow } from '@/shared/ui/ListRow';
 import { PrimaryButton } from '@/shared/ui/PrimaryButton';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
+import { type ShareSummaryStat } from '@/shared/ui/ShareSummaryCard';
+import { ShareSummaryModal } from '@/shared/ui/ShareSummaryModal';
 import { StatStrip } from '@/shared/ui/StatStrip';
 import { StatusText } from '@/shared/ui/StatusText';
 import { UI_COLORS } from '@/shared/ui/tokens';
@@ -19,6 +24,12 @@ import { CardioSplitsCard } from './CardioSplitsCard';
 
 export function CardioDetailScreen({ sessionId }: { sessionId: string }) {
   const c = useCardioDetailController(sessionId);
+  const [shareOpen, setShareOpen] = useState(false);
+
+  const shareRouteVisual = useMemo(() => {
+    const projected = projectRouteToViewport(c.routePoints, [], 220, 150, 14);
+    return projected ? { ...projected, width: 220, height: 150 } : null;
+  }, [c.routePoints]);
 
   if (c.loading) {
     return (
@@ -41,18 +52,54 @@ export function CardioDetailScreen({ sessionId }: { sessionId: string }) {
   const pace = formatPace(paceForUnit(c.metrics?.paceMinPerKm ?? null, c.distanceUnit));
   const speed = speedForUnit(c.metrics?.speedKmh ?? null, c.distanceUnit);
   const distance = distanceToDisplay(session.distanceKm, c.distanceUnit);
+  const dateLabel = new Date(session.startedAt).toLocaleString('es-AR', {
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const shareStats: ShareSummaryStat[] =
+    distance !== null
+      ? [
+          { label: 'Distancia', value: String(distance), unit: c.distanceUnit },
+          { label: 'Tiempo', value: formatClock(session.durationSeconds) },
+          {
+            label: 'Ritmo',
+            value: pace,
+            unit: c.distanceUnit === 'mi' ? 'min/mi' : 'min/km',
+          },
+          { label: 'Calorías', value: String(session.estimatedCaloriesKcal), unit: 'kcal' },
+        ]
+      : [
+          { label: 'Tiempo', value: formatClock(session.durationSeconds) },
+          { label: 'Calorías', value: String(session.estimatedCaloriesKcal), unit: 'kcal' },
+          { label: 'RPE', value: session.rpe === null ? '—' : `${session.rpe}/10` },
+        ];
+  const shareHighlights: string[] = [];
+  if (session.intervals.length > 0) {
+    shareHighlights.push(`${session.intervals.length} intervalos`);
+  }
+  if (speed !== null) {
+    shareHighlights.push(`${speed.toFixed(1)} ${c.distanceUnit === 'mi' ? 'mi/h' : 'km/h'}`);
+  }
 
   return (
     <View className="flex-1 bg-canvas">
       <ScreenHeader
         title={DISCIPLINE_LABEL[session.discipline]}
-        subtitle={new Date(session.startedAt).toLocaleString('es-AR', {
-          day: 'numeric',
-          month: 'long',
-          hour: '2-digit',
-          minute: '2-digit',
-        })}
+        subtitle={dateLabel}
         onBack={c.goBack}
+        rightAction={
+          !c.editing ? (
+            <Pressable
+              accessibilityLabel="Compartir resumen"
+              onPress={() => setShareOpen(true)}
+              className="min-h-[44px] min-w-[44px] items-center justify-center rounded-xl active:opacity-70"
+            >
+              <Share2 size={20} color={UI_COLORS.ink} strokeWidth={1.85} />
+            </Pressable>
+          ) : undefined
+        }
       />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 32 }}>
         {c.editing ? (
@@ -120,6 +167,7 @@ export function CardioDetailScreen({ sessionId }: { sessionId: string }) {
               </View>
             ) : null}
             <View className="gap-2 px-4 pt-4">
+              <PrimaryButton label="Compartir resumen" onPress={() => setShareOpen(true)} />
               <PrimaryButton label="Editar" onPress={c.startEditing} variant="secondary" />
               <PrimaryButton
                 label="Eliminar sesión"
@@ -130,6 +178,18 @@ export function CardioDetailScreen({ sessionId }: { sessionId: string }) {
           </>
         )}
       </ScrollView>
+
+      <ShareSummaryModal
+        visible={shareOpen}
+        onClose={() => setShareOpen(false)}
+        kind="cardio"
+        badgeLabel="CARDIO"
+        title={DISCIPLINE_LABEL[session.discipline]}
+        dateLabel={dateLabel}
+        stats={shareStats}
+        highlights={shareHighlights}
+        routeVisual={shareRouteVisual}
+      />
     </View>
   );
 }
