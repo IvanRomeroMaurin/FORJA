@@ -222,8 +222,10 @@ CREATE TABLE public.routine_days (
     order_index smallint NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    scheduled_weekday smallint,
     CONSTRAINT chk_routine_days_name_length CHECK ((char_length(btrim((name)::text)) >= 2)),
-    CONSTRAINT chk_routine_days_order_non_negative CHECK ((order_index >= 0))
+    CONSTRAINT chk_routine_days_order_non_negative CHECK ((order_index >= 0)),
+    CONSTRAINT chk_routine_days_scheduled_weekday CHECK (((scheduled_weekday IS NULL) OR ((scheduled_weekday >= 1) AND (scheduled_weekday <= 7))))
 );
 
 

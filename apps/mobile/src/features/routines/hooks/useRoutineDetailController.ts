@@ -38,6 +38,7 @@ interface EditableExercise {
 interface EditableDay {
   id: string;
   name: string;
+  scheduledWeekday: number | null;
   exercises: EditableExercise[];
 }
 
@@ -99,6 +100,7 @@ export function useRoutineDetailController(routineId: string) {
       routine.days.map((day) => ({
         id: day.id,
         name: day.name,
+        scheduledWeekday: day.scheduledWeekday,
         exercises: day.exercises.map((ex) => ({
           id: ex.id,
           exerciseId: ex.exerciseId,
@@ -249,6 +251,7 @@ export function useRoutineDetailController(routineId: string) {
       {
         id: generateUuidV7(),
         name: `Día ${nextIndex + 1}`,
+        scheduledWeekday: null,
         exercises: [],
       },
     ]);
@@ -257,6 +260,23 @@ export function useRoutineDetailController(routineId: string) {
 
   const updateDayName = (dayIdx: number, name: string) => {
     setDraftDays((prev) => prev.map((day, dI) => (dI !== dayIdx ? day : { ...day, name })));
+  };
+
+  const toggleDayWeekday = (dayIdx: number, weekday: number) => {
+    setDraftDays((prev) => {
+      const current = prev[dayIdx]?.scheduledWeekday ?? null;
+      const nextValue = current === weekday ? null : weekday;
+      return prev.map((day, dI) => {
+        if (dI === dayIdx) {
+          return { ...day, scheduledWeekday: nextValue };
+        }
+        // Evita asignar el mismo día de la semana a dos días distintos de la misma rutina.
+        if (nextValue !== null && day.scheduledWeekday === nextValue) {
+          return { ...day, scheduledWeekday: null };
+        }
+        return day;
+      });
+    });
   };
 
   const saveChanges = async () => {
@@ -282,6 +302,7 @@ export function useRoutineDetailController(routineId: string) {
           id: day.id,
           name: day.name.trim() || `Día ${dayIndex + 1}`,
           orderIndex: dayIndex,
+          scheduledWeekday: day.scheduledWeekday,
           exercises: day.exercises.map((ex, exIndex) => ({
             id: ex.id,
             exerciseId: ex.exerciseId,
@@ -313,6 +334,7 @@ export function useRoutineDetailController(routineId: string) {
       days: routine.days.map((day) => ({
         name: day.name,
         orderIndex: day.orderIndex,
+        scheduledWeekday: day.scheduledWeekday,
         exercises: day.exercises.map((ex) => ({
           exerciseId: ex.exerciseId,
           orderIndex: ex.orderIndex,
@@ -385,6 +407,7 @@ export function useRoutineDetailController(routineId: string) {
     addExerciseToActiveDay,
     addDay,
     updateDayName,
+    toggleDayWeekday,
     saveChanges,
     cloneTemplate,
     activate,

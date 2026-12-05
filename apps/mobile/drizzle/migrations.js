@@ -7,6 +7,7 @@ import m0002 from './0002_minor_sir_ram.sql';
 import m0003 from './0003_premium_captain_britain.sql';
 import m0004 from './0004_dusty_toro.sql';
 import m0005 from './0005_swift_praxagora.sql';
+import m0006 from './0006_overrated_the_liberteens.sql';
 
   export default {
     journal,
@@ -16,7 +17,8 @@ m0001,
 m0002,
 m0003,
 m0004,
-m0005
+m0005,
+m0006
     }
   }
   

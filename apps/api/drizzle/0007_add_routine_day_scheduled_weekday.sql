@@ -1,0 +1,2 @@
+ALTER TABLE "routine_days" ADD COLUMN "scheduled_weekday" smallint;--> statement-breakpoint
+ALTER TABLE "routine_days" ADD CONSTRAINT "chk_routine_days_scheduled_weekday" CHECK ("routine_days"."scheduled_weekday" IS NULL OR "routine_days"."scheduled_weekday" BETWEEN 1 AND 7);

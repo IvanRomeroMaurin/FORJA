@@ -32,6 +32,7 @@ export class RoutineMapper {
           dayRow.routineId,
           dayRow.name,
           dayRow.orderIndex,
+          dayRow.scheduledWeekday,
           exercises,
         );
       });

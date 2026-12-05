@@ -56,6 +56,7 @@ export class CloneRoutineTemplateUseCase {
           id: generateUuidV7(),
           name: day.name,
           orderIndex: day.orderIndex,
+          scheduledWeekday: day.scheduledWeekday,
           exercises: day.exercises.map((exercise) => ({
             id: generateUuidV7(),
             exerciseId: exercise.exerciseId,

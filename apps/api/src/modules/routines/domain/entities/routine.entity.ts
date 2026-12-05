@@ -18,6 +18,7 @@ export class RoutineDay {
     public readonly routineId: string,
     public readonly name: string,
     public readonly orderIndex: number,
+    public readonly scheduledWeekday: number | null,
     public readonly exercises: readonly RoutineDayExercise[],
   ) {}
 }

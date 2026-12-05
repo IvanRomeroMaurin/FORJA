@@ -1,5 +1,15 @@
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { ArrowDown, ArrowUp, Minus, Pencil, Plus, Search, Trash2 } from 'lucide-react-native';
+import {
+  ArrowDown,
+  ArrowUp,
+  Calendar,
+  Minus,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from 'lucide-react-native';
+import { WEEKDAY_OPTIONS, getWeekdayAbbr, getWeekdayLabel } from '@/shared/lib/weekdays';
 import { BottomSheet } from '@/shared/ui/BottomSheet';
 import { ListRow } from '@/shared/ui/ListRow';
 import { PrimaryButton } from '@/shared/ui/PrimaryButton';
@@ -58,6 +68,7 @@ export function RoutineDetailScreen({ routineId }: RoutineDetailScreenProps) {
     addExerciseToActiveDay,
     addDay,
     updateDayName,
+    toggleDayWeekday,
     saveChanges,
     cloneTemplate,
     activate,
@@ -91,11 +102,14 @@ export function RoutineDetailScreen({ routineId }: RoutineDetailScreenProps) {
   const safeDayIndex = Math.min(activeDayIndex, Math.max(0, daysSource.length - 1));
   const currentDay = daysSource[safeDayIndex];
 
-  const dayTabs: UnderlineTabItem<string>[] = daysSource.map((day, idx) => ({
-    key: String(idx),
-    label: `Día ${idx + 1}`,
-    count: day.exercises.length,
-  }));
+  const dayTabs: UnderlineTabItem<string>[] = daysSource.map((day, idx) => {
+    const abbr = getWeekdayAbbr(day.scheduledWeekday);
+    return {
+      key: String(idx),
+      label: abbr ? `Día ${idx + 1} · ${abbr}` : `Día ${idx + 1}`,
+      count: day.exercises.length,
+    };
+  });
 
   return (
     <View className="flex-1 bg-canvas">
@@ -197,13 +211,72 @@ export function RoutineDetailScreen({ routineId }: RoutineDetailScreenProps) {
           <>
             <View className="mx-4 mb-3 rounded-2xl bg-surface px-4 py-3">
               {editing ? (
-                <TextField
-                  label="Título del día"
-                  value={currentDay.name}
-                  onChangeText={(text) => updateDayName(safeDayIndex, text)}
-                />
+                <View className="gap-3">
+                  <TextField
+                    label="Título del día"
+                    value={currentDay.name}
+                    onChangeText={(text) => updateDayName(safeDayIndex, text)}
+                  />
+                  <View className="gap-2">
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-[13px] font-medium text-ink-muted">
+                        Día de la semana (opcional)
+                      </Text>
+                      {currentDay.scheduledWeekday ? (
+                        <Text className="text-[12px] font-semibold text-accent">
+                          {getWeekdayLabel(currentDay.scheduledWeekday)}
+                        </Text>
+                      ) : (
+                        <Text className="text-[12px] text-ink-subtle">Sin día fijo</Text>
+                      )}
+                    </View>
+                    <View className="flex-row justify-between gap-1.5">
+                      {WEEKDAY_OPTIONS.map((option) => {
+                        const selected = currentDay.scheduledWeekday === option.value;
+                        return (
+                          <Pressable
+                            key={option.value}
+                            accessibilityRole="button"
+                            accessibilityLabel={option.label}
+                            accessibilityState={{ selected }}
+                            onPress={() => toggleDayWeekday(safeDayIndex, option.value)}
+                            className={`h-10 flex-1 items-center justify-center rounded-xl border ${
+                              selected ? 'border-accent bg-accent' : 'border-line bg-canvas'
+                            }`}
+                          >
+                            <Text
+                              className={`text-[13px] font-bold ${
+                                selected ? 'text-accent-ink' : 'text-ink-muted'
+                              }`}
+                            >
+                              {option.short}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                </View>
               ) : (
-                <Text className="text-[15px] font-semibold text-ink">{currentDay.name}</Text>
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text className="flex-1 text-[15px] font-semibold text-ink">
+                    {currentDay.name}
+                  </Text>
+                  <View className="flex-row items-center gap-1.5 rounded-full bg-canvas px-2.5 py-1">
+                    <Calendar
+                      size={12}
+                      color={currentDay.scheduledWeekday ? UI_COLORS.accent : UI_COLORS.inkSubtle}
+                      strokeWidth={2}
+                    />
+                    <Text
+                      className={`text-[12px] font-medium ${
+                        currentDay.scheduledWeekday ? 'text-accent' : 'text-ink-muted'
+                      }`}
+                    >
+                      {getWeekdayLabel(currentDay.scheduledWeekday) ?? 'Rotación libre'}
+                    </Text>
+                  </View>
+                </View>
               )}
             </View>
 

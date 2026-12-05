@@ -49,6 +49,7 @@ export async function seedDefaultRoutineTemplatesOffline(): Promise<void> {
           routineId: template.id,
           name: day.name,
           orderIndex: day.orderIndex,
+          scheduledWeekday: null,
           createdAt: now,
           updatedAt: now,
         })
@@ -138,6 +139,7 @@ export async function listRoutinesLocal(actorUserId: string): Promise<LocalRouti
       routineId: day.routineId,
       name: day.name,
       orderIndex: day.orderIndex,
+      scheduledWeekday: day.scheduledWeekday ?? null,
       exercises: (exercisesByDay.get(day.id) ?? []).map((ex) => ({
         id: ex.id,
         routineDayId: ex.routineDayId,
@@ -186,6 +188,7 @@ export async function createRoutineOffline(
     return {
       ...day,
       id: dayId,
+      scheduledWeekday: day.scheduledWeekday ?? null,
       exercises: day.exercises.map((exercise) => ({
         ...exercise,
         id: exercise.id ?? generateUuidV7(),
@@ -199,6 +202,7 @@ export async function createRoutineOffline(
       routineId,
       name: day.name,
       orderIndex: day.orderIndex,
+      scheduledWeekday: day.scheduledWeekday,
       createdAt: now,
       updatedAt: now,
     });
@@ -252,6 +256,7 @@ export async function createRoutineOffline(
       routineId,
       name: day.name,
       orderIndex: day.orderIndex,
+      scheduledWeekday: day.scheduledWeekday,
       exercises: day.exercises.map((ex) => ({
         id: ex.id,
         routineDayId: day.id,
@@ -348,6 +353,7 @@ export async function upsertRemoteRoutinesLocal(items: readonly RoutineDto[]): P
         routineId: routine.id,
         name: day.name,
         orderIndex: day.orderIndex,
+        scheduledWeekday: day.scheduledWeekday ?? null,
         createdAt: routine.createdAt,
         updatedAt: routine.updatedAt,
       });
@@ -420,6 +426,7 @@ export async function getRoutineByIdLocal(routineId: string): Promise<LocalRouti
       routineId: day.routineId,
       name: day.name,
       orderIndex: day.orderIndex,
+      scheduledWeekday: day.scheduledWeekday ?? null,
       exercises: (exercisesByDay.get(day.id) ?? []).map((ex) => ({
         id: ex.id,
         routineDayId: ex.routineDayId,
@@ -480,6 +487,7 @@ export async function updateRoutineOffline(
       ...day,
       id: dayId,
       orderIndex: dayIndex,
+      scheduledWeekday: day.scheduledWeekday ?? null,
       exercises: day.exercises.map((exercise, exIndex) => ({
         ...exercise,
         id: exercise.id ?? generateUuidV7(),
@@ -494,6 +502,7 @@ export async function updateRoutineOffline(
       routineId,
       name: day.name,
       orderIndex: day.orderIndex,
+      scheduledWeekday: day.scheduledWeekday,
       createdAt: now,
       updatedAt: now,
     });

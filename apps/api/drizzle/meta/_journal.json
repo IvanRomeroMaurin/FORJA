@@ -50,6 +50,13 @@
       "when": 1796464035559,
       "tag": "0006_add_cardio_route_points",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796473487287,
+      "tag": "0007_add_routine_day_scheduled_weekday",
+      "breakpoints": true
     }
   ]
 }

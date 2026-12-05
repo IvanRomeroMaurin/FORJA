@@ -171,6 +171,7 @@ export class DrizzleRoutineRepository implements IRoutineRepository {
         routineId,
         name: day.name,
         orderIndex: day.orderIndex,
+        scheduledWeekday: day.scheduledWeekday,
       });
 
       if (day.exercises.length > 0) {

@@ -35,7 +35,7 @@ describe('Routines module use cases', () => {
     now,
     now,
     [
-      new RoutineDay('day-t1', '01951000-0001-7000-8000-000000000001', 'Empuje', 0, [
+      new RoutineDay('day-t1', '01951000-0001-7000-8000-000000000001', 'Empuje', 0, null, [
         new RoutineDayExercise('ex-t1', 'day-t1', exerciseId, 0, 4, 6, 8, 120, null),
       ]),
     ],
@@ -53,7 +53,7 @@ describe('Routines module use cases', () => {
     now,
     now,
     [
-      new RoutineDay('day-1', '019ae8f9-5db0-7000-8000-000000000001', 'Empuje', 0, [
+      new RoutineDay('day-1', '019ae8f9-5db0-7000-8000-000000000001', 'Empuje', 0, 1, [
         new RoutineDayExercise('ex-1', 'day-1', exerciseId, 0, 4, 6, 8, 120, null),
       ]),
     ],
@@ -141,6 +141,7 @@ describe('Routines module use cases', () => {
         {
           name: 'Empuje',
           orderIndex: 0,
+          scheduledWeekday: 1,
           exercises: [
             {
               exerciseId,
@@ -155,6 +156,7 @@ describe('Routines module use cases', () => {
       ],
     });
     expect(created.id).toBe(ownRoutine.id);
+    expect(created.days[0]?.scheduledWeekday).toBe(1);
     expect(routineRepo.deactivateAllForUser).toHaveBeenCalledTimes(1);
     expect(unitOfWork.execute).toHaveBeenCalledTimes(1);
   });

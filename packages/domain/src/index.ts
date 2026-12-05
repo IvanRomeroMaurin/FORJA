@@ -9,6 +9,7 @@ export * from './calculations/cardio';
 export * from './calculations/cardio-route';
 export * from './calculations/progress';
 export * from './calculations/personal-records';
+export * from './calculations/routine-schedule';
 export * from './catalog/default-exercises';
 export * from './catalog/default-routines';
 export * from './contracts/health.schema';

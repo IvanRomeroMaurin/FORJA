@@ -60,6 +60,7 @@ export const routineDays = pgTable(
       .references(() => routines.id, { onDelete: 'cascade' }),
     name: varchar('name', { length: 100 }).notNull(),
     orderIndex: smallint('order_index').notNull(),
+    scheduledWeekday: smallint('scheduled_weekday'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -67,6 +68,10 @@ export const routineDays = pgTable(
     uniqueIndex('routine_days_routine_order_uidx').on(table.routineId, table.orderIndex),
     check('chk_routine_days_name_length', sql`char_length(btrim(${table.name})) >= 2`),
     check('chk_routine_days_order_non_negative', sql`${table.orderIndex} >= 0`),
+    check(
+      'chk_routine_days_scheduled_weekday',
+      sql`${table.scheduledWeekday} IS NULL OR ${table.scheduledWeekday} BETWEEN 1 AND 7`,
+    ),
   ],
 );
 

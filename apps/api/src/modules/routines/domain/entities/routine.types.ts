@@ -13,6 +13,7 @@ export interface PersistRoutineDayInput {
   id: string;
   name: string;
   orderIndex: number;
+  scheduledWeekday: number | null;
   exercises: readonly PersistRoutineDayExerciseInput[];
 }
 

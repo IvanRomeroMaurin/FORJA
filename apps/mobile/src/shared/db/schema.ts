@@ -108,6 +108,7 @@ export const localRoutineDays = sqliteTable(
       .references(() => localRoutines.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     orderIndex: integer('order_index').notNull(),
+    scheduledWeekday: integer('scheduled_weekday'),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },

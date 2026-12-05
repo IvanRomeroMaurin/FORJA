@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { kgToLb } from '@forja/domain';
+import { kgToLb, resolveNextRoutineDay } from '@forja/domain';
 import { useAuthStore } from '@/features/auth';
 import { profileRemote } from '@/features/profile';
 import {
@@ -52,7 +52,7 @@ export function useHomeController() {
         const [routine, activeSession, recent] = await Promise.all([
           getActiveRoutineLocal(userId),
           getActiveWorkoutSessionLocal(userId),
-          listCompletedWorkoutsLocal(userId, 5),
+          listCompletedWorkoutsLocal(userId, 20),
         ]);
         setActiveRoutine(routine);
         setInProgressWorkout(activeSession);
@@ -63,7 +63,7 @@ export function useHomeController() {
           await syncPendingWorkouts();
           const remoteList = await workoutsRemote.list(20, 0);
           await upsertWorkoutsFromServer(userId, remoteList);
-          const refreshedRecent = await listCompletedWorkoutsLocal(userId, 5);
+          const refreshedRecent = await listCompletedWorkoutsLocal(userId, 20);
           setRecentWorkouts(refreshedRecent);
         } catch {
           // Offline: la pantalla opera 100% desde SQLite local.
@@ -82,6 +82,14 @@ export function useHomeController() {
         : `${rawWeightKg}`
       : '—';
 
+  const nextRoutineDay = useMemo(
+    () =>
+      activeRoutine
+        ? resolveNextRoutineDay(activeRoutine.days, recentWorkouts, activeRoutine.id)
+        : null,
+    [activeRoutine, recentWorkouts],
+  );
+
   return {
     todayLabel: formatTodayHeading(new Date()),
     currentWeightDisplay,
@@ -89,6 +97,7 @@ export function useHomeController() {
     dailyStepGoal: overview?.preferences.dailyStepGoal ?? 8000,
     weeklyWorkoutDaysGoal: overview?.preferences.weeklyWorkoutDaysGoal ?? 4,
     activeRoutine,
+    nextRoutineDay,
     inProgressWorkout,
     recentWorkouts,
     resumeLiveWorkout: () => router.push('/workout/live'),

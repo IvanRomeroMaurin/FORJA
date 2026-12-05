@@ -10,6 +10,15 @@ export const ROUTINE_DEFAULT_REST_SECONDS = 90;
 export const ROUTINE_MIN_DAYS = 1;
 export const ROUTINE_MAX_DAYS = 7;
 
+/** Día de la semana ISO-8601 opcional para planificar un día de rutina: 1 = Lunes … 7 = Domingo. */
+export const ROUTINE_WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+export type RoutineWeekday = (typeof ROUTINE_WEEKDAYS)[number];
+export const RoutineWeekdaySchema = z
+  .number()
+  .int()
+  .min(1, 'El día de la semana debe estar entre 1 (Lunes) y 7 (Domingo).')
+  .max(7, 'El día de la semana debe estar entre 1 (Lunes) y 7 (Domingo).');
+
 export const RoutineDayExerciseInputSchema = z
   .object({
     id: z.string().uuid().optional(),
@@ -53,6 +62,7 @@ export const RoutineDayInputSchema = z
       .min(2, 'El nombre del día debe tener al menos 2 caracteres.')
       .max(100, 'El nombre del día no puede superar los 100 caracteres.'),
     orderIndex: z.number().int().min(0),
+    scheduledWeekday: RoutineWeekdaySchema.nullable().optional(),
     exercises: z
       .array(RoutineDayExerciseInputSchema)
       .min(1, 'Cada día debe incluir al menos 1 ejercicio.')
@@ -155,6 +165,7 @@ export const RoutineDayDtoSchema = z.object({
   routineId: z.string().uuid(),
   name: z.string(),
   orderIndex: z.number().int().min(0),
+  scheduledWeekday: RoutineWeekdaySchema.nullable().default(null),
   exercises: z.array(RoutineDayExerciseDtoSchema),
 });
 export type RoutineDayDto = z.infer<typeof RoutineDayDtoSchema>;

@@ -20,6 +20,7 @@ export function toRoutineDto(routine: Routine): RoutineDto {
       routineId: day.routineId,
       name: day.name,
       orderIndex: day.orderIndex,
+      scheduledWeekday: day.scheduledWeekday,
       exercises: day.exercises.map((exercise) => ({
         id: exercise.id,
         routineDayId: exercise.routineDayId,
@@ -40,6 +41,7 @@ export function mapRoutineDaysInput(days: readonly RoutineDayInput[]): PersistRo
     id: day.id ?? generateUuidV7(),
     name: day.name,
     orderIndex: day.orderIndex,
+    scheduledWeekday: day.scheduledWeekday ?? null,
     exercises: day.exercises.map((exercise) => ({
       id: exercise.id ?? generateUuidV7(),
       exerciseId: exercise.exerciseId,
