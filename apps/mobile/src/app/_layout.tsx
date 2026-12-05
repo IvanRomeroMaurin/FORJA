@@ -1,6 +1,7 @@
 import '../../global.css';
 import { useEffect } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View, useColorScheme } from 'react-native';
+import { vars } from 'nativewind';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
@@ -9,7 +10,8 @@ import { registerActivityBackgroundTasks } from '@/features/activity';
 import { useAuthBootstrap } from '@/features/auth';
 import { queryClient } from '@/shared/api/query-client';
 import { useLocalMigrations } from '@/shared/hooks/useLocalMigrations';
-import { UI_COLORS } from '@/shared/ui/tokens';
+import { useThemeStore } from '@/shared/theme/theme.store';
+import { UI_COLORS, applyTheme, themeVars } from '@/shared/ui/tokens';
 
 // A nivel de módulo: con la app cerrada, el sistema reinicia el JS solo para entregar ubicaciones
 // y la tarea tiene que estar definida antes de montar cualquier pantalla.
@@ -75,12 +77,32 @@ function AuthNavigationGate() {
 }
 
 export default function RootLayout() {
+  const systemScheme = useColorScheme();
+  const preference = useThemeStore((state) => state.preference);
+  const hydrated = useThemeStore((state) => state.hydrated);
+
+  useEffect(() => {
+    void useThemeStore.getState().hydrate();
+  }, []);
+
+  const scheme =
+    preference === 'system' ? (systemScheme === 'light' ? 'light' : 'dark') : preference;
+  // Antes de renderizar hijos: los íconos leen UI_COLORS directo y necesitan la paleta vigente.
+  applyTheme(scheme);
+
+  if (!hydrated) {
+    return <View style={{ flex: 1, backgroundColor: UI_COLORS.bg }} />;
+  }
+
   return (
-    <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <StatusBar style="light" />
-        <AuthNavigationGate />
-      </QueryClientProvider>
-    </SafeAreaProvider>
+    // key: remonta el árbol al cambiar de tema para que todo lo que lee UI_COLORS se repinte.
+    <View key={scheme} style={[{ flex: 1 }, vars(themeVars(scheme))]}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
+          <AuthNavigationGate />
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </View>
   );
 }

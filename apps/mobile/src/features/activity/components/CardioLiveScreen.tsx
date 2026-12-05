@@ -3,7 +3,6 @@ import { Footprints } from 'lucide-react-native';
 import { formatClock, formatPace } from '@/shared/lib/format';
 import { PrimaryButton } from '@/shared/ui/PrimaryButton';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
-import { StatStrip } from '@/shared/ui/StatStrip';
 import { StatusText } from '@/shared/ui/StatusText';
 import { TextField } from '@/shared/ui/TextField';
 import { UI_COLORS } from '@/shared/ui/tokens';
@@ -87,10 +86,13 @@ export function CardioLiveScreen() {
         }
       />
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
-        <View className="items-center py-8">
+        <View className="items-center border-b border-line bg-surface py-6">
+          <Text className="text-[13px] font-medium uppercase tracking-[1.5px] text-ink-muted">
+            Tiempo
+          </Text>
           <Text
-            style={{ fontVariant: ['tabular-nums'] }}
-            className="text-[56px] font-bold text-ink"
+            style={{ fontVariant: ['tabular-nums'], letterSpacing: -2 }}
+            className="text-[76px] font-bold leading-[84px] text-ink"
             accessibilityLabel="Tiempo transcurrido"
           >
             {formatClock(c.elapsedSeconds)}
@@ -111,20 +113,50 @@ export function CardioLiveScreen() {
           ) : null}
         </View>
 
-        <StatStrip
-          items={[
-            {
-              label: 'Distancia',
-              value:
-                c.liveDistanceKm === null
-                  ? '—'
-                  : String(distanceToDisplay(c.liveDistanceKm, c.distanceUnit)),
-              unit: c.distanceUnit,
-            },
-            { label: 'Ritmo', value: formatPace(c.paceDisplayValue), unit: paceUnit },
-            { label: 'Calorías', value: String(c.caloriesKcal), unit: 'kcal' },
-          ]}
-        />
+        <View className="items-center border-b border-line bg-surface py-7">
+          <Text className="text-[13px] font-medium uppercase tracking-[1.5px] text-ink-muted">
+            Distancia
+          </Text>
+          <Text
+            style={{ fontVariant: ['tabular-nums'], letterSpacing: -2 }}
+            className="text-[96px] font-bold leading-[104px] text-ink"
+          >
+            {c.liveDistanceKm === null
+              ? '—'
+              : String(distanceToDisplay(c.liveDistanceKm, c.distanceUnit))}
+          </Text>
+          <Text className="text-[14px] font-medium uppercase tracking-[1.5px] text-ink-subtle">
+            {c.distanceUnit === 'mi' ? 'millas' : 'kilómetros'}
+          </Text>
+        </View>
+
+        <View className="mb-3 flex-row bg-surface py-5">
+          <View className="flex-1 items-center">
+            <Text className="text-[12px] font-medium uppercase tracking-[1.2px] text-ink-muted">
+              Ritmo
+            </Text>
+            <Text
+              style={{ fontVariant: ['tabular-nums'] }}
+              className="mt-1 text-[36px] font-bold text-ink"
+            >
+              {formatPace(c.paceDisplayValue)}
+            </Text>
+            <Text className="text-[11px] text-ink-subtle">{paceUnit}</Text>
+          </View>
+          <View className="w-px bg-line" />
+          <View className="flex-1 items-center">
+            <Text className="text-[12px] font-medium uppercase tracking-[1.2px] text-ink-muted">
+              Calorías
+            </Text>
+            <Text
+              style={{ fontVariant: ['tabular-nums'] }}
+              className="mt-1 text-[36px] font-bold text-ink"
+            >
+              {String(c.caloriesKcal)}
+            </Text>
+            <Text className="text-[11px] text-ink-subtle">kcal</Text>
+          </View>
+        </View>
 
         {c.showSessionSteps ? (
           <View className="mx-4 mb-3 flex-row items-center justify-between rounded-2xl bg-surface px-4 py-3.5">

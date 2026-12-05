@@ -14,7 +14,7 @@ interface ListRowProps {
 }
 
 /**
- * Fila en tarjeta con aire alrededor.
+ * Fila a ancho completo con divisor fino; varias seguidas forman una lista limpia.
  */
 export function ListRow({
   title,
@@ -26,7 +26,7 @@ export function ListRow({
   showChevron = false,
 }: ListRowProps) {
   const content = (
-    <View className="mx-4 mb-2 min-h-[60px] flex-row items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3">
+    <View className="min-h-[64px] flex-row items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3">
       {leftSlot}
       <View className="flex-1 gap-0.5">
         <Text numberOfLines={1} className="text-[15px] font-medium text-ink">
@@ -60,7 +60,7 @@ export function ListRow({
   }
 
   return (
-    <Pressable onPress={onPress} className="active:opacity-70" accessibilityRole="button">
+    <Pressable onPress={onPress} className="active:bg-surface-pressed" accessibilityRole="button">
       {content}
     </Pressable>
   );

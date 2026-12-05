@@ -42,7 +42,7 @@ export function TabBar({ left, right, onCenterPress }: TabBarProps) {
   return (
     <View
       style={{ paddingBottom: Math.max(insets.bottom, 8) }}
-      className="flex-row items-center bg-surface px-2 pt-1"
+      className="flex-row items-center border-t border-line bg-surface px-2 pt-1"
     >
       {left.map((item) => (
         <Tab key={item.key} item={item} />
@@ -50,7 +50,7 @@ export function TabBar({ left, right, onCenterPress }: TabBarProps) {
       <View className="w-20 items-center">
         <Pressable
           onPress={onCenterPress}
-          className="h-14 w-14 items-center justify-center rounded-full bg-accent active:bg-[#E5551A]"
+          className="h-14 w-14 items-center justify-center rounded-full bg-accent active:opacity-85"
           style={{ marginTop: -22 }}
           accessibilityRole="button"
           accessibilityLabel="Empezar actividad"

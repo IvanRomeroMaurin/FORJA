@@ -21,7 +21,7 @@ export function SegmentedControl<T extends string>({
   return (
     <View className="w-full gap-1.5">
       {label ? <Text className="text-[13px] font-medium text-ink-muted">{label}</Text> : null}
-      <View className="flex-row rounded-2xl bg-surface p-1">
+      <View className="flex-row rounded-2xl bg-canvas p-1">
         {options.map((option) => {
           const isSelected = option.value === selectedValue;
           return (

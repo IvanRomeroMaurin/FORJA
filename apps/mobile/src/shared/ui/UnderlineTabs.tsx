@@ -10,57 +10,81 @@ interface UnderlineTabsProps<T extends string> {
   items: readonly UnderlineTabItem<T>[];
   activeKey: T;
   onChange: (key: T) => void;
+  /** Scrollable = filtros en píldoras con contorno; si no, pestañas con subrayado. */
   scrollable?: boolean;
 }
 
-/** Selector de secciones en píldoras (el nombre quedó por compatibilidad con los usos existentes). */
 export function UnderlineTabs<T extends string>({
   items,
   activeKey,
   onChange,
   scrollable = false,
 }: UnderlineTabsProps<T>) {
-  const chips = items.map((item) => {
-    const isActive = item.key === activeKey;
-    return (
-      <Pressable
-        key={item.key}
-        onPress={() => onChange(item.key)}
-        className={`min-h-[40px] flex-row items-center justify-center gap-1.5 rounded-full px-4 ${
-          scrollable ? '' : 'flex-1'
-        } ${isActive ? 'bg-accent' : 'bg-surface'}`}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: isActive }}
-      >
-        <Text
-          className={`text-[14px] font-semibold ${isActive ? 'text-accent-ink' : 'text-ink-muted'}`}
-        >
-          {item.label}
-        </Text>
-        {item.count !== undefined ? (
-          <Text
-            style={{ fontVariant: ['tabular-nums'] }}
-            className={`text-[12px] font-semibold ${isActive ? 'text-accent-ink' : 'text-ink-subtle'}`}
-          >
-            {item.count}
-          </Text>
-        ) : null}
-      </Pressable>
-    );
-  });
-
   if (scrollable) {
     return (
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingVertical: 6 }}
+        contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingVertical: 10 }}
         className="grow-0"
       >
-        {chips}
+        {items.map((item) => {
+          const isActive = item.key === activeKey;
+          return (
+            <Pressable
+              key={item.key}
+              onPress={() => onChange(item.key)}
+              className={`min-h-[40px] items-center justify-center rounded-full border px-4 ${
+                isActive ? 'border-accent bg-surface' : 'border-line bg-surface'
+              }`}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isActive }}
+            >
+              <Text
+                className={`text-[14px] font-semibold ${isActive ? 'text-accent' : 'text-ink'}`}
+              >
+                {item.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </ScrollView>
     );
   }
 
-  return <View className="flex-row gap-2 px-4 py-1.5">{chips}</View>;
+  return (
+    <View className="flex-row border-b border-line bg-surface">
+      {items.map((item) => {
+        const isActive = item.key === activeKey;
+        return (
+          <Pressable
+            key={item.key}
+            onPress={() => onChange(item.key)}
+            className="min-h-[48px] flex-1 flex-row items-center justify-center gap-1.5"
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isActive }}
+          >
+            <Text
+              className={`text-[15px] font-semibold ${isActive ? 'text-ink' : 'text-ink-muted'}`}
+            >
+              {item.label}
+            </Text>
+            {item.count !== undefined ? (
+              <Text
+                style={{ fontVariant: ['tabular-nums'] }}
+                className="text-[12px] font-semibold text-ink-subtle"
+              >
+                {item.count}
+              </Text>
+            ) : null}
+            <View
+              className={`absolute bottom-0 left-4 right-4 h-[3px] rounded-full ${
+                isActive ? 'bg-accent' : 'bg-transparent'
+              }`}
+            />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 }

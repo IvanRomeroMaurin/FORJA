@@ -7,6 +7,7 @@ import { ScreenHeader } from '@/shared/ui/ScreenHeader';
 import { SegmentedControl, type SegmentedOption } from '@/shared/ui/SegmentedControl';
 import { StatStrip } from '@/shared/ui/StatStrip';
 import { TextField } from '@/shared/ui/TextField';
+import { useThemeStore, type ThemePreference } from '@/shared/theme/theme.store';
 import { UI_COLORS } from '@/shared/ui/tokens';
 import { useProfileController } from '../hooks/useProfileController';
 
@@ -20,7 +21,15 @@ const DISTANCE_UNIT_OPTIONS: readonly SegmentedOption<DistanceUnit>[] = [
   { value: 'mi', label: 'Millas (mi)' },
 ];
 
+const THEME_OPTIONS: readonly SegmentedOption<ThemePreference>[] = [
+  { value: 'system', label: 'Sistema' },
+  { value: 'light', label: 'Claro' },
+  { value: 'dark', label: 'Oscuro' },
+];
+
 export function ProfileScreen() {
+  const themePreference = useThemeStore((state) => state.preference);
+  const setThemePreference = useThemeStore((state) => state.setPreference);
   const {
     userEmail,
     loading,
@@ -143,6 +152,15 @@ export function ProfileScreen() {
             })}
           </View>
         ) : null}
+
+        <View className="gap-4 mx-4 mb-3 rounded-2xl bg-surface px-4 py-5">
+          <Text className="text-[15px] font-semibold text-ink">Apariencia</Text>
+          <SegmentedControl
+            options={THEME_OPTIONS}
+            selectedValue={themePreference}
+            onSelect={setThemePreference}
+          />
+        </View>
 
         <View className="gap-4 mx-4 mb-3 rounded-2xl bg-surface px-4 py-5">
           <Text className="text-[15px] font-semibold text-ink">Unidades</Text>

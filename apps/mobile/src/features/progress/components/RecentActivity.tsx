@@ -23,10 +23,9 @@ export function RecentActivity() {
           key={item.id}
           leftSlot={
             <View
-              className="h-11 w-11 items-center justify-center rounded-full"
-              style={{
-                backgroundColor: item.kind === 'WORKOUT' ? '#FF6B2C26' : '#3DA9FC26',
-              }}
+              className={`h-11 w-11 items-center justify-center rounded-full ${
+                item.kind === 'WORKOUT' ? 'bg-accent/15' : 'bg-cardio/15'
+              }`}
             >
               {item.kind === 'WORKOUT' ? (
                 <Dumbbell size={20} color={UI_COLORS.accent} strokeWidth={2} />

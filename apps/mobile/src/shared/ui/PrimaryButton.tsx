@@ -24,18 +24,18 @@ export function PrimaryButton({
 
   const variantClasses =
     variant === 'dangerSoft'
-      ? 'border border-[#7F1D1D] bg-transparent active:bg-[#2A1215]'
+      ? 'border border-red-500/40 bg-transparent active:bg-red-500/10'
       : variant === 'secondary'
         ? 'bg-surface-pressed active:bg-line-strong'
         : variant === 'ghost'
           ? 'bg-transparent active:bg-surface'
-          : 'bg-accent active:bg-[#E5551A]';
+          : 'bg-accent active:opacity-85';
 
   const textClasses =
     variant === 'primary'
       ? 'text-accent-ink'
       : variant === 'dangerSoft'
-        ? 'text-[#F87171]'
+        ? 'text-red-500'
         : 'text-ink';
 
   return (

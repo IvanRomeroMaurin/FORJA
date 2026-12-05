@@ -15,7 +15,14 @@ import {
 } from '../hooks/useLiveWorkoutController';
 
 const SET_TYPE_BADGE: Record<SetType, { short: string; label: string; color: string }> = {
-  EFECTIVA: { short: 'E', label: 'Efectiva', color: UI_COLORS.ink },
+  EFECTIVA: {
+    short: 'E',
+    label: 'Efectiva',
+    // Getter: a nivel de módulo UI_COLORS.ink quedaría congelado con el tema oscuro.
+    get color() {
+      return UI_COLORS.ink;
+    },
+  },
   CALENTAMIENTO: { short: 'C', label: 'Calent.', color: UI_COLORS.warn },
   FALLO: { short: 'F', label: 'Fallo', color: '#F87171' },
   DROPSET: { short: 'D', label: 'Drop', color: UI_COLORS.accent },

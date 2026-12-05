@@ -8,8 +8,6 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
-import { Award } from 'lucide-react-native';
-import { UI_COLORS } from './tokens';
 
 export type ShareCardAspect = 'story' | 'square';
 
@@ -41,11 +39,13 @@ export interface ShareSummaryCardProps {
   cardWidth: number;
 }
 
-const START_COLOR = '#22C55E';
+const SHADOW = {
+  textShadowColor: 'rgba(0,0,0,0.55)',
+  textShadowOffset: { width: 0, height: 1 },
+  textShadowRadius: 6,
+} as const;
 
 export function ShareSummaryCard({
-  kind,
-  badgeLabel,
   title,
   dateLabel,
   stats,
@@ -57,8 +57,6 @@ export function ShareSummaryCard({
   cardWidth,
 }: ShareSummaryCardProps) {
   const cardHeight = Math.round(aspect === 'story' ? cardWidth * (16 / 9) : cardWidth);
-  const accentColor = kind === 'cardio' ? UI_COLORS.cardio : UI_COLORS.accent;
-  const isTwoByTwo = stats.length === 4;
   const polylineString = routeVisual
     ? routeVisual.polyline.map((point) => `${point.x},${point.y}`).join(' ')
     : '';
@@ -80,8 +78,8 @@ export function ShareSummaryCard({
               <Stop offset="100%" stopColor="#0E0E10" />
             </LinearGradient>
             <RadialGradient id="forjaGlow" cx="50%" cy="42%" r="58%">
-              <Stop offset="0%" stopColor={accentColor} stopOpacity="0.24" />
-              <Stop offset="65%" stopColor={accentColor} stopOpacity="0.06" />
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.08" />
+              <Stop offset="65%" stopColor="#FFFFFF" stopOpacity="0.02" />
               <Stop offset="100%" stopColor="#121212" stopOpacity="0" />
             </RadialGradient>
           </Defs>
@@ -104,115 +102,96 @@ export function ShareSummaryCard({
         </Svg>
       ) : null}
 
-      <View className="flex-1 justify-between p-5">
-        <View className="flex-row items-center justify-between">
-          <View className="flex-row items-center gap-2">
-            <View className="h-2.5 w-2.5 rounded-sm bg-accent" />
-            <Text className="text-[14px] font-extrabold tracking-[2.4px] text-white">FORJA</Text>
-          </View>
-          <View className="flex-row items-center gap-1.5 rounded-full bg-black/45 px-3 py-1">
-            <View className="h-2 w-2 rounded-full" style={{ backgroundColor: accentColor }} />
-            <Text className="text-[11px] font-bold tracking-[1px] text-white/90">{badgeLabel}</Text>
-          </View>
+      <View className="flex-1 justify-between p-6">
+        <View>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[SHADOW, { fontSize: cardWidth * 0.17, letterSpacing: -1.5 }]}
+            className="font-black uppercase text-white"
+          >
+            {title}
+          </Text>
+          <Text
+            style={SHADOW}
+            className="mt-1 text-[11px] font-semibold uppercase tracking-[2px] text-white"
+          >
+            {dateLabel}
+          </Text>
         </View>
 
-        <View className="flex-1 items-center justify-center py-2">
-          {routeVisual ? (
-            <Svg width={routeVisual.width} height={routeVisual.height}>
-              <Polyline
-                points={polylineString}
-                fill="none"
-                stroke="#000000"
-                strokeOpacity={photoUri ? 0.45 : 0.25}
-                strokeWidth={11}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-              <Polyline
-                points={polylineString}
-                fill="none"
-                stroke={UI_COLORS.accent}
-                strokeOpacity={0.34}
-                strokeWidth={9}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-              <Polyline
-                points={polylineString}
-                fill="none"
-                stroke={UI_COLORS.accent}
-                strokeWidth={4}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-              <Circle
-                cx={routeVisual.start.x}
-                cy={routeVisual.start.y}
-                r={5.5}
-                fill={START_COLOR}
-                stroke="#FFFFFF"
-                strokeWidth={2}
-              />
-              <Circle
-                cx={routeVisual.end.x}
-                cy={routeVisual.end.y}
-                r={5.5}
-                fill={UI_COLORS.accent}
-                stroke="#FFFFFF"
-                strokeWidth={2}
-              />
-            </Svg>
-          ) : null}
-
-          {!routeVisual && (prBanner || highlights.length > 0) ? (
-            <View className="w-full items-start gap-2">
-              {prBanner ? (
-                <View className="flex-row items-center gap-1.5 rounded-full bg-accent/25 px-3 py-1.5">
-                  <Award size={14} color={UI_COLORS.accent} strokeWidth={2.2} />
-                  <Text className="text-[12px] font-bold text-white">{prBanner}</Text>
-                </View>
-              ) : null}
-              {highlights.length > 0 ? (
-                <View className="flex-row flex-wrap gap-1.5">
-                  {highlights.slice(0, 4).map((item, idx) => (
-                    <View key={`${item}-${idx}`} className="rounded-xl bg-black/45 px-2.5 py-1.5">
-                      <Text numberOfLines={1} className="text-[12px] font-medium text-white/90">
-                        {item}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-            </View>
-          ) : null}
-        </View>
-
-        <View className="gap-3">
-          <View>
-            <Text className="text-[11px] font-semibold uppercase tracking-[1.2px] text-white/75">
-              {dateLabel}
-            </Text>
-            <Text numberOfLines={1} className="mt-0.5 text-[24px] font-extrabold text-white">
-              {title}
-            </Text>
+        <View className="flex-1 flex-row items-end justify-between pt-3">
+          <View className="flex-1 items-start justify-end pb-2">
+            {routeVisual ? (
+              <Svg width={routeVisual.width} height={routeVisual.height}>
+                <Polyline
+                  points={polylineString}
+                  fill="none"
+                  stroke="#000000"
+                  strokeOpacity={0.35}
+                  strokeWidth={8}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+                <Polyline
+                  points={polylineString}
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeWidth={4}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+                <Circle cx={routeVisual.start.x} cy={routeVisual.start.y} r={4.5} fill="#FFFFFF" />
+                <Circle
+                  cx={routeVisual.end.x}
+                  cy={routeVisual.end.y}
+                  r={4.5}
+                  fill="#FFFFFF"
+                  stroke="#000000"
+                  strokeOpacity={0.5}
+                  strokeWidth={1.5}
+                />
+              </Svg>
+            ) : prBanner || highlights.length > 0 ? (
+              <View className="gap-1">
+                {prBanner ? (
+                  <Text
+                    style={SHADOW}
+                    className="text-[13px] font-bold uppercase tracking-[1px] text-white"
+                  >
+                    {prBanner}
+                  </Text>
+                ) : null}
+                {highlights.slice(0, 4).map((item, idx) => (
+                  <Text
+                    key={`${item}-${idx}`}
+                    numberOfLines={1}
+                    style={SHADOW}
+                    className="text-[13px] font-medium text-white"
+                  >
+                    {item}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
           </View>
 
-          <View className={isTwoByTwo ? 'flex-row flex-wrap gap-y-2.5' : 'flex-row gap-3'}>
+          <View className="items-end gap-3">
             {stats.map((stat) => (
-              <View key={stat.label} className={isTwoByTwo ? 'w-1/2 pr-2' : 'flex-1'}>
-                <Text className="text-[10px] font-semibold uppercase tracking-[1px] text-white/70">
+              <View key={stat.label} className="items-end">
+                <Text style={SHADOW} className="text-[13px] font-medium text-white">
                   {stat.label}
                 </Text>
-                <View className="mt-0.5 flex-row items-baseline gap-1">
+                <View className="flex-row items-baseline gap-1">
                   <Text
-                    style={{ fontVariant: ['tabular-nums'] }}
+                    style={[SHADOW, { fontVariant: ['tabular-nums'], letterSpacing: -0.5 }]}
                     numberOfLines={1}
-                    className="text-[22px] font-extrabold text-white"
+                    className="text-[30px] font-bold text-white"
                   >
                     {stat.value}
                   </Text>
                   {stat.unit ? (
-                    <Text className="text-[12px] font-bold" style={{ color: accentColor }}>
+                    <Text style={SHADOW} className="text-[16px] font-semibold text-white">
                       {stat.unit}
                     </Text>
                   ) : null}
@@ -221,6 +200,13 @@ export function ShareSummaryCard({
             ))}
           </View>
         </View>
+
+        <Text
+          style={SHADOW}
+          className="mt-3 text-center text-[20px] font-black tracking-[5px] text-white"
+        >
+          FORJA
+        </Text>
       </View>
     </View>
   );

@@ -8,7 +8,7 @@ interface SectionHeaderProps {
 
 export function SectionHeader({ title, actionLabel, onAction }: SectionHeaderProps) {
   return (
-    <View className="flex-row items-center justify-between px-5 pt-6 pb-2">
+    <View className="flex-row items-center justify-between px-5 pt-7 pb-2.5">
       <Text className="text-[18px] font-bold text-ink">{title}</Text>
       {actionLabel && onAction ? (
         <Pressable
