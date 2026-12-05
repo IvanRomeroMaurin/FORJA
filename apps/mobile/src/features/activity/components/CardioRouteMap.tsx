@@ -5,7 +5,8 @@ import type { CameraRef, LngLatBounds } from '@maplibre/maplibre-react-native';
 import { Crosshair, Maximize2, X } from 'lucide-react-native';
 import { type CardioRoutePoint, type CardioSplit, computeRouteBounds } from '@forja/domain';
 import {
-  FORJA_DARK_MAP_STYLE,
+  FORJA_DARK_MAP_STYLE_URL,
+  FORJA_OFFLINE_MAP_STYLE,
   getMapLibreModule,
   type MapLibreModule,
 } from '@/shared/lib/maplibre';
@@ -75,6 +76,7 @@ function InteractiveMapCanvas({
   onExpand,
 }: InteractiveMapCanvasProps) {
   const cameraRef = useRef<CameraRef>(null);
+  const [offlineFallback, setOfflineFallback] = useState(false);
   const { Map, Camera, GeoJSONSource, Layer, Marker } = maplibre;
 
   const padding = useMemo(
@@ -97,7 +99,8 @@ function InteractiveMapCanvas({
     <View className="flex-1">
       <Map
         style={{ flex: 1 }}
-        mapStyle={FORJA_DARK_MAP_STYLE}
+        mapStyle={offlineFallback ? FORJA_OFFLINE_MAP_STYLE : FORJA_DARK_MAP_STYLE_URL}
+        onDidFailLoadingMap={() => setOfflineFallback(true)}
         // En tarjeta dentro de ScrollView, TextureView respeta border-radius sin parpadeo en Android.
         androidView={fullscreen ? 'surface' : 'texture'}
         dragPan

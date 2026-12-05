@@ -5,37 +5,23 @@ import { TurboModuleRegistry } from 'react-native';
 export type MapLibreModule = typeof MapLibreType;
 
 /**
- * Estilo MapLibre v8 inline con tiles oscuros Carto Dark Matter (basados en OpenStreetMap).
- * Al definirse inline (sin descargar un style.json remoto), el mapa inicia incluso offline
- * mostrando el fondo oscuro `#121212` y el recorrido GeoJSON encima.
+ * Estilo vectorial oscuro de OpenFreeMap (basado en OpenStreetMap, 100% gratuito,
+ * sin API key ni marcas de agua y con fondo `#0c0c0c` acorde al tema carbón de Forja).
  */
-export const FORJA_DARK_MAP_STYLE: StyleSpecification = {
+export const FORJA_DARK_MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
+
+/**
+ * Estilo inline mínimo para modo sin conexión si el estilo remoto todavía no está en caché:
+ * garantiza que la ruta GeoJSON y los marcadores se sigan dibujando sobre fondo `#121212`.
+ */
+export const FORJA_OFFLINE_MAP_STYLE: StyleSpecification = {
   version: 8,
-  sources: {
-    cartoDark: {
-      type: 'raster',
-      tiles: [
-        'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-        'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-        'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-      ],
-      tileSize: 256,
-      maxzoom: 19,
-      attribution: '© OpenStreetMap © CARTO',
-    },
-  },
+  sources: {},
   layers: [
     {
       id: 'forja-canvas-bg',
       type: 'background',
       paint: { 'background-color': '#121212' },
-    },
-    {
-      id: 'carto-dark-raster',
-      type: 'raster',
-      source: 'cartoDark',
-      minzoom: 0,
-      maxzoom: 22,
     },
   ],
 };

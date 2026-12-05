@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native';
+import { UI_COLORS } from './tokens';
 
 export interface StatStripItem {
   label: string;
@@ -25,12 +26,18 @@ export function StatStrip({ items }: StatStripProps) {
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit
-              style={{ fontVariant: ['tabular-nums'], color: item.color }}
-              className="text-[24px] font-bold text-ink"
+              minimumFontScale={0.65}
+              // En RN New Arch pasar `color: undefined` en inline style pisa `text-ink` a negro.
+              style={{ fontVariant: ['tabular-nums'], color: item.color ?? UI_COLORS.ink }}
+              className="flex-shrink text-[24px] font-bold"
             >
               {item.value}
             </Text>
-            {item.unit ? <Text className="text-[12px] text-ink-muted">{item.unit}</Text> : null}
+            {item.unit ? (
+              <Text numberOfLines={1} className="text-[12px] text-ink-muted">
+                {item.unit}
+              </Text>
+            ) : null}
           </View>
         </View>
       ))}
