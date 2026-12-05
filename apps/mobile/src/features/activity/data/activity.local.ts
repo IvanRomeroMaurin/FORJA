@@ -3,12 +3,14 @@ import {
   type CardioDiscipline,
   type CardioIntervalDto,
   type CardioIntervalKind,
+  type CardioRoutePoint,
   type CardioSessionDto,
   type CreateCardioSessionInput,
   type DailyStepLogDto,
   type StepSource,
   type UpdateCardioSessionInput,
   computeCardioMetrics,
+  downsampleRoutePoints,
   generateUuidV7,
 } from '@forja/domain';
 import { localDb } from '@/shared/db/client';
@@ -51,6 +53,22 @@ function enqueueCardioWrite<T>(work: () => Promise<T>): Promise<T> {
 
 type CardioSessionRow = typeof localCardioSessions.$inferSelect;
 
+function parseRoutePoints(json: string | null): CardioRoutePoint[] {
+  if (!json) {
+    return [];
+  }
+  try {
+    const parsed: unknown = JSON.parse(json);
+    return Array.isArray(parsed) ? (parsed as CardioRoutePoint[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function serializeRoutePoints(points: readonly CardioRoutePoint[]): string | null {
+  return points.length > 0 ? JSON.stringify(points) : null;
+}
+
 async function hydrateCardioSessions(
   rows: CardioSessionRow[],
 ): Promise<LocalCardioSessionRecord[]> {
@@ -68,12 +86,16 @@ async function hydrateCardioSessions(
     )
     .orderBy(asc(localCardioIntervals.orderIndex));
 
-  return rows.map((row) => ({
-    ...row,
-    intervals: intervalRows
-      .filter((interval) => interval.cardioSessionId === row.id)
-      .map(({ cardioSessionId: _sessionId, ...interval }) => interval),
-  }));
+  return rows.map((row) => {
+    const { routePointsJson, ...rest } = row;
+    return {
+      ...rest,
+      routePoints: parseRoutePoints(routePointsJson),
+      intervals: intervalRows
+        .filter((interval) => interval.cardioSessionId === row.id)
+        .map(({ cardioSessionId: _sessionId, ...interval }) => interval),
+    };
+  });
 }
 
 export async function getCardioSessionByIdLocal(
@@ -122,9 +144,13 @@ export async function listCompletedCardioLocal(
 /** Escribe sesión + hijos. Los hijos se borran explícitamente: no dependemos de ON DELETE CASCADE. */
 export function persistCardioSessionLocal(session: LocalCardioSessionRecord): Promise<void> {
   return enqueueCardioWrite(async () => {
-    const { intervals, ...columns } = session;
-    // Las columnas gps_* las escribe la tarea de ubicación: pisarlas con el estado en memoria
-    // de la UI (que va por detrás) borraría recorrido ya medido.
+    const { intervals, routePoints, ...rest } = session;
+    const columns = {
+      ...rest,
+      routePointsJson: serializeRoutePoints(routePoints),
+    };
+    // Las columnas gps_* y route_points_json las escribe la tarea de ubicación: pisarlas con
+    // el estado en memoria de la UI (que va por detrás) borraría recorrido ya medido.
     const {
       id: _id,
       createdAt: _createdAt,
@@ -134,6 +160,7 @@ export function persistCardioSessionLocal(session: LocalCardioSessionRecord): Pr
       gpsLastLon: _gpsLon,
       gpsLastTimestampMs: _gpsTs,
       gpsLastAccuracyMeters: _gpsAcc,
+      routePointsJson: _routePointsJson,
       ...mutable
     } = columns;
     await localDb
@@ -179,7 +206,8 @@ const NO_GPS = {
   gpsLastLon: null,
   gpsLastTimestampMs: null,
   gpsLastAccuracyMeters: null,
-} as const;
+  routePoints: [] as CardioRoutePoint[],
+};
 
 export interface StartLiveCardioInput {
   userId: string;
@@ -290,6 +318,7 @@ function toCreatePayload(session: LocalCardioSessionRecord): CreateCardioSession
   return {
     id: session.id,
     ...toUpdatePayload(session),
+    routePoints: downsampleRoutePoints(session.routePoints),
   };
 }
 
@@ -331,6 +360,9 @@ export async function completeLiveCardioOffline(
   input: CompleteLiveCardioInput,
 ): Promise<LocalCardioSessionRecord> {
   const nowMs = Date.now();
+  // Releemos los puntos GPS acumulados en SQLite (incluidos los capturados con pantalla apagada).
+  const persisted = await getCardioSessionByIdLocal(input.session.id);
+  const routePoints = downsampleRoutePoints(persisted?.routePoints ?? input.session.routePoints);
   const paused = setCardioClockPaused(input.session, true, nowMs);
   const durationSeconds = Math.max(1, elapsedSecondsOf(paused, nowMs));
   const open: OpenInterval | null =
@@ -340,6 +372,7 @@ export async function completeLiveCardioOffline(
 
   const base: LocalCardioSessionRecord = {
     ...paused,
+    routePoints,
     status: 'COMPLETED',
     durationSeconds,
     intervals: appendInterval(
@@ -483,6 +516,7 @@ export async function upsertCardioFromServer(
       openIntervalStartSeconds: null,
       effortMeters: null,
       ...NO_GPS,
+      routePoints: dto.routePoints,
       distanceKm: dto.distanceKm,
       rpe: dto.rpe,
       bodyWeightKgSnapshot: dto.bodyWeightKgSnapshot,
@@ -493,6 +527,14 @@ export async function upsertCardioFromServer(
       updatedAt: dto.updatedAt,
       intervals: dto.intervals.map(mapIntervalDto),
     });
+    if (dto.routePoints.length > 0) {
+      await enqueueCardioWrite(async () => {
+        await localDb
+          .update(localCardioSessions)
+          .set({ routePointsJson: serializeRoutePoints(dto.routePoints) })
+          .where(eq(localCardioSessions.id, dto.id));
+      });
+    }
   }
 }
 
@@ -700,10 +742,31 @@ export function applyGpsFixesToActiveSession(fixes: readonly GpsFix[]): Promise<
           : null,
     };
 
+    let routePoints = parseRoutePoints(row.routePointsJson);
+    let addedPoints = false;
+
     for (const fix of [...fixes].sort((a, b) => a.timestampMs - b.timestampMs)) {
       if (fix.timestampMs >= resumedAtMs) {
-        state = applyGpsFix(state, fix, row.discipline).state;
+        const applied = applyGpsFix(state, fix, row.discipline);
+        state = applied.state;
+        if (applied.accepted) {
+          const elapsedSeconds = clockElapsedSeconds(
+            { baseSeconds: row.clockBaseSeconds, resumedAt: row.clockResumedAt },
+            fix.timestampMs,
+          );
+          routePoints.push({
+            lat: fix.latitude,
+            lon: fix.longitude,
+            elapsedSeconds,
+            distanceMeters: Math.round(state.distanceMeters * 10) / 10,
+          });
+          addedPoints = true;
+        }
       }
+    }
+
+    if (addedPoints && routePoints.length > 800) {
+      routePoints = downsampleRoutePoints(routePoints, 600);
     }
 
     await localDb
@@ -714,6 +777,7 @@ export function applyGpsFixesToActiveSession(fixes: readonly GpsFix[]): Promise<
         gpsLastLon: state.last?.longitude ?? null,
         gpsLastTimestampMs: state.last?.timestampMs ?? null,
         gpsLastAccuracyMeters: state.last?.accuracyMeters ?? null,
+        ...(addedPoints ? { routePointsJson: serializeRoutePoints(routePoints) } : {}),
       })
       .where(eq(localCardioSessions.id, row.id));
   });

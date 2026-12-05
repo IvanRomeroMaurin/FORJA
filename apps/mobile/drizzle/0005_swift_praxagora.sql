@@ -1,0 +1,1 @@
+ALTER TABLE `cardio_sessions` ADD `route_points_json` text;

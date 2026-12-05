@@ -1,4 +1,4 @@
-import { type ZodSchema } from 'zod';
+import { type ZodType, type ZodTypeDef } from 'zod';
 import { RefreshResponseSchema } from '@forja/domain';
 
 const DEFAULT_API_URL = 'http://localhost:3000/api/v1';
@@ -61,7 +61,7 @@ async function parseErrorBody(
 
 export async function apiFetch<T>(
   path: string,
-  schema: ZodSchema<T>,
+  schema: ZodType<T, ZodTypeDef, unknown>,
   init?: RequestInit,
   fetchImpl: typeof fetch = fetch,
   baseUrl: string = getApiBaseUrl(),
@@ -165,7 +165,7 @@ export function createAuthenticatedApiClient(options: AuthenticatedApiClientOpti
   return {
     async request<T>(
       path: string,
-      schema: ZodSchema<T>,
+      schema: ZodType<T, ZodTypeDef, unknown>,
       init?: AuthenticatedRequestInit,
     ): Promise<T> {
       const response = await executeRaw(path, init);

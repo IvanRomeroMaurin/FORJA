@@ -1,4 +1,10 @@
-import type { CardioDiscipline, CardioIntervalKind, CardioMode, StepSource } from '@forja/domain';
+import type {
+  CardioDiscipline,
+  CardioIntervalKind,
+  CardioMode,
+  CardioRoutePoint,
+  StepSource,
+} from '@forja/domain';
 
 export interface LocalCardioIntervalRecord {
   id: string;
@@ -27,6 +33,7 @@ export interface LocalCardioSessionRecord {
   gpsLastLon: number | null;
   gpsLastTimestampMs: number | null;
   gpsLastAccuracyMeters: number | null;
+  routePoints: CardioRoutePoint[];
   distanceKm: number | null;
   rpe: number | null;
   bodyWeightKgSnapshot: number | null;

@@ -14,6 +14,8 @@ import {
 } from '../hooks/activity-format';
 import { useCardioDetailController } from '../hooks/useCardioDetailController';
 import { CardioFields } from './CardioFields';
+import { CardioRouteMap } from './CardioRouteMap';
+import { CardioSplitsCard } from './CardioSplitsCard';
 
 export function CardioDetailScreen({ sessionId }: { sessionId: string }) {
   const c = useCardioDetailController(sessionId);
@@ -66,6 +68,7 @@ export function CardioDetailScreen({ sessionId }: { sessionId: string }) {
           />
         ) : (
           <>
+            <CardioRouteMap points={c.routePoints} splits={c.splits} />
             <StatStrip
               items={[
                 { label: 'Duración', value: formatClock(session.durationSeconds) },
@@ -92,6 +95,7 @@ export function CardioDetailScreen({ sessionId }: { sessionId: string }) {
                 { label: 'RPE', value: session.rpe === null ? '—' : String(session.rpe) },
               ]}
             />
+            <CardioSplitsCard splits={c.splits} distanceUnit={c.distanceUnit} />
             {session.syncStatus === 'PENDING' ? (
               <View className="mx-4 mb-3 rounded-2xl bg-surface px-4 py-3">
                 <StatusText label="Pendiente de sincronizar" tone="pending" />

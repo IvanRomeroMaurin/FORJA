@@ -245,6 +245,8 @@ export const localCardioSessions = sqliteTable(
     gpsLastLon: real('gps_last_lon'),
     gpsLastTimestampMs: integer('gps_last_timestamp_ms'),
     gpsLastAccuracyMeters: real('gps_last_accuracy_meters'),
+    // Puntos aceptados del recorrido GPS en JSON para dibujar mapa de ruta y parciales por km offline.
+    routePointsJson: text('route_points_json'),
     distanceKm: real('distance_km'),
     rpe: integer('rpe'),
     bodyWeightKgSnapshot: real('body_weight_kg_snapshot'),

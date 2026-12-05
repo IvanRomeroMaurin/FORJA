@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { computeCardioMetrics } from '@forja/domain';
+import { computeCardioMetrics, computeCardioSplits } from '@forja/domain';
 import {
   deleteCardioOffline,
   getCardioSessionByIdLocal,
@@ -98,9 +98,18 @@ export function useCardioDetailController(sessionId: string) {
       })
     : null;
 
+  const splitLengthMeters = distanceUnit === 'mi' ? 1609.344 : 1000;
+  const routePoints = session?.routePoints ?? [];
+  const splits = useMemo(
+    () => computeCardioSplits(routePoints, splitLengthMeters),
+    [routePoints, splitLengthMeters],
+  );
+
   return {
     session,
     metrics,
+    routePoints,
+    splits,
     loading,
     editing,
     saving,

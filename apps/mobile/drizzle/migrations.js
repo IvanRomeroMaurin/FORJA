@@ -6,6 +6,7 @@ import m0001 from './0001_hard_revanche.sql';
 import m0002 from './0002_minor_sir_ram.sql';
 import m0003 from './0003_premium_captain_britain.sql';
 import m0004 from './0004_dusty_toro.sql';
+import m0005 from './0005_swift_praxagora.sql';
 
   export default {
     journal,
@@ -14,7 +15,8 @@ import m0004 from './0004_dusty_toro.sql';
 m0001,
 m0002,
 m0003,
-m0004
+m0004,
+m0005
     }
   }
   
