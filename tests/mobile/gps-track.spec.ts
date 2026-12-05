@@ -91,6 +91,19 @@ describe('applyGpsFix', () => {
     expect(applyGpsFix(start, fix(0.0009, 5), 'TROTE').accepted).toBe(false);
   });
 
+  it('accepts a 6 m corner turn even with 20 m urban accuracy so corners are not cut', () => {
+    const start = applyGpsFix(EMPTY_GPS_TRACK, fix(0, 0, 20), 'CAMINATA').state;
+    const cornerFix: GpsFix = {
+      latitude: -34.6 + 0.000055, // ~6.1 m
+      longitude: -58.4,
+      accuracyMeters: 20,
+      timestampMs: T0 + 5_000,
+    };
+    const res = applyGpsFix(start, cornerFix, 'CAMINATA');
+    expect(res.accepted).toBe(true);
+    expect(res.state.distanceMeters).toBeGreaterThan(5.5);
+  });
+
   it('accepts fixes with unknown accuracy', () => {
     const start = applyGpsFix(EMPTY_GPS_TRACK, fix(0, 0, null), 'TROTE').state;
     expect(applyGpsFix(start, fix(0.0009, 30, null), 'TROTE').accepted).toBe(true);

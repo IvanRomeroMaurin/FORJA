@@ -85,7 +85,7 @@ export async function startGpsTracking(): Promise<GpsStartResult> {
     }
     await Location.startLocationUpdatesAsync(GPS_TASK_NAME, {
       accuracy: Location.Accuracy.BestForNavigation,
-      timeInterval: 2000,
+      timeInterval: 1000,
       distanceInterval: 0,
       pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: true,
@@ -111,7 +111,7 @@ export async function watchForegroundGps(onFix: (fix: GpsFix) => void): Promise<
     const subscription = await Location.watchPositionAsync(
       {
         accuracy: Location.Accuracy.BestForNavigation,
-        timeInterval: 2000,
+        timeInterval: 1000,
         distanceInterval: 0,
       },
       (location) => {

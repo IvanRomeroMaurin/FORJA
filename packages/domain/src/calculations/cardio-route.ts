@@ -211,19 +211,85 @@ export function computeRouteBounds(points: readonly CardioRoutePoint[]): RouteBo
   };
 }
 
-/** Reduce una ruta muy larga preservando inicio, fin y muestreo uniforme para no inflar SQLite ni la API. */
+function perpendicularDistanceSquared(
+  p: CardioRoutePoint,
+  a: CardioRoutePoint,
+  b: CardioRoutePoint,
+  lonScale: number,
+): number {
+  const px = p.lon * lonScale;
+  const py = p.lat;
+  const ax = a.lon * lonScale;
+  const ay = a.lat;
+  const bx = b.lon * lonScale;
+  const by = b.lat;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) {
+    return (px - ax) ** 2 + (py - ay) ** 2;
+  }
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+  const projX = ax + t * dx;
+  const projY = ay + t * dy;
+  return (px - projX) ** 2 + (py - projY) ** 2;
+}
+
+/**
+ * Reduce una ruta muy larga preservando inicio, fin y todos los giros/esquinas relevantes
+ * (simplificación top-K tipo Ramer-Douglas-Peucker) para no cortar esquinas al comprimir.
+ */
 export function downsampleRoutePoints(
   points: readonly CardioRoutePoint[],
-  maxPoints = 600,
+  maxPoints = 1200,
 ): CardioRoutePoint[] {
   if (points.length <= maxPoints || maxPoints < 2) {
     return [...points];
   }
-  const result: CardioRoutePoint[] = [points[0]!];
-  const step = (points.length - 1) / (maxPoints - 1);
-  for (let i = 1; i < maxPoints - 1; i += 1) {
-    result.push(points[Math.round(i * step)]!);
+
+  const midLat = (points[0]!.lat + points[points.length - 1]!.lat) / 2;
+  const lonScale = Math.max(0.01, Math.cos((midLat * Math.PI) / 180));
+
+  type Segment = { start: number; end: number; bestIdx: number; bestDistSq: number };
+  const evaluate = (start: number, end: number): Segment | null => {
+    if (end - start <= 1) {
+      return null;
+    }
+    const a = points[start]!;
+    const b = points[end]!;
+    let bestIdx = -1;
+    let bestDistSq = -1;
+    for (let i = start + 1; i < end; i += 1) {
+      const distSq = perpendicularDistanceSquared(points[i]!, a, b, lonScale);
+      if (distSq > bestDistSq) {
+        bestDistSq = distSq;
+        bestIdx = i;
+      }
+    }
+    return bestIdx >= 0 ? { start, end, bestIdx, bestDistSq } : null;
+  };
+
+  const kept = new Set<number>([0, points.length - 1]);
+  const segments: Segment[] = [];
+  const initial = evaluate(0, points.length - 1);
+  if (initial) {
+    segments.push(initial);
   }
-  result.push(points[points.length - 1]!);
-  return result;
+
+  while (kept.size < maxPoints && segments.length > 0) {
+    let pickPos = 0;
+    for (let i = 1; i < segments.length; i += 1) {
+      if (segments[i]!.bestDistSq > segments[pickPos]!.bestDistSq) {
+        pickPos = i;
+      }
+    }
+    const seg = segments.splice(pickPos, 1)[0]!;
+    kept.add(seg.bestIdx);
+    const left = evaluate(seg.start, seg.bestIdx);
+    const right = evaluate(seg.bestIdx, seg.end);
+    if (left) segments.push(left);
+    if (right) segments.push(right);
+  }
+
+  return [...kept].sort((a, b) => a - b).map((idx) => points[idx]!);
 }

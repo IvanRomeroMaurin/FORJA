@@ -140,4 +140,23 @@ describe('downsampleRoutePoints', () => {
     expect(sampled[0]).toEqual(raw[0]);
     expect(sampled[99]).toEqual(raw[999]);
   });
+
+  it('preserves a sharp 90-degree street corner when compressing a route', () => {
+    const northLeg: CardioRoutePoint[] = Array.from({ length: 50 }, (_, i) => ({
+      lat: -34.6 + i * 0.00005,
+      lon: -58.38,
+      elapsedSeconds: i,
+      distanceMeters: i * 5,
+    }));
+    const corner = northLeg[northLeg.length - 1]!;
+    const eastLeg: CardioRoutePoint[] = Array.from({ length: 50 }, (_, i) => ({
+      lat: corner.lat,
+      lon: -58.38 + (i + 1) * 0.00005,
+      elapsedSeconds: 50 + i,
+      distanceMeters: 250 + (i + 1) * 5,
+    }));
+    const sampled = downsampleRoutePoints([...northLeg, ...eastLeg], 5);
+    expect(sampled).toHaveLength(5);
+    expect(sampled).toContainEqual(corner);
+  });
 });

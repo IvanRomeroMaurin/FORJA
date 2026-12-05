@@ -131,7 +131,7 @@ function InteractiveMapCanvas({
       >
         <Camera ref={cameraRef} initialViewState={{ bounds, padding }} minZoom={3} maxZoom={19} />
 
-        <GeoJSONSource id="forja-route-source" data={routeGeoJson}>
+        <GeoJSONSource id="forja-route-source" data={routeGeoJson} tolerance={0}>
           <Layer
             id="forja-route-glow"
             type="line"

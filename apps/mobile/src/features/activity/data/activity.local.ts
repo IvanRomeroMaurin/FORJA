@@ -765,8 +765,8 @@ export function applyGpsFixesToActiveSession(fixes: readonly GpsFix[]): Promise<
       }
     }
 
-    if (addedPoints && routePoints.length > 800) {
-      routePoints = downsampleRoutePoints(routePoints, 600);
+    if (addedPoints && routePoints.length > 1500) {
+      routePoints = downsampleRoutePoints(routePoints, 1200);
     }
 
     await localDb

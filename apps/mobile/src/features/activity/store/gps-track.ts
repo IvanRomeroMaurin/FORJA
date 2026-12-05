@@ -15,8 +15,12 @@ export interface GpsTrackState {
 
 export const EMPTY_GPS_TRACK: GpsTrackState = { distanceMeters: 0, last: null };
 
-/** Peor precisión horizontal que aceptamos; con más error el punto suma ruido, no recorrido. */
-export const MAX_ACCEPTED_ACCURACY_METERS = 35;
+/** Peor precisión horizontal que aceptamos; en ciudad >25 m suele ser rebote entre edificios. */
+export const MAX_ACCEPTED_ACCURACY_METERS = 25;
+
+/** Mínimo desplazamiento para ignorar jitter parado sin comerse giros en esquinas. */
+const MIN_NOISE_FLOOR_METERS = 2;
+const MAX_NOISE_FLOOR_METERS = 5;
 
 /**
  * Velocidad máxima creíble por disciplina (m/s). Un salto mayor es un error de GPS
@@ -70,7 +74,11 @@ export function applyGpsFix(
   }
 
   const stepMeters = haversineMeters(state.last, fix);
-  const noiseFloor = Math.max(3, (fix.accuracyMeters ?? 0) * 0.5);
+  // Tope en 5 m para no descartar puntos justo al doblar en una esquina con precisión urbana (15-25 m).
+  const noiseFloor = Math.min(
+    MAX_NOISE_FLOOR_METERS,
+    Math.max(MIN_NOISE_FLOOR_METERS, (fix.accuracyMeters ?? 0) * 0.25),
+  );
   if (stepMeters < noiseFloor) {
     return { state, accepted: false };
   }
