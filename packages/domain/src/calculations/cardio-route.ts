@@ -25,7 +25,17 @@ export interface ProjectedRoute {
   markers: ProjectedSplitMarker[];
 }
 
+export interface RouteBounds {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+  center: { lat: number; lon: number };
+}
+
 const MIN_PARTIAL_SPLIT_METERS = 50;
+// Evita zoom extremo en recorridos muy cortos o puntos estacionarios (~130 m).
+const MIN_BOUNDS_SPAN_DEG = 0.0012;
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -166,6 +176,38 @@ export function projectRouteToViewport(
     start: polyline[0]!,
     end: polyline[polyline.length - 1]!,
     markers: projectedMarkers,
+  };
+}
+
+/** Calcula la caja geográfica `[west, south, east, north]` y el centro del recorrido GPS. */
+export function computeRouteBounds(points: readonly CardioRoutePoint[]): RouteBounds | null {
+  if (points.length === 0) {
+    return null;
+  }
+
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+  let minLon = Infinity;
+  let maxLon = -Infinity;
+
+  for (const p of points) {
+    if (p.lat < minLat) minLat = p.lat;
+    if (p.lat > maxLat) maxLat = p.lat;
+    if (p.lon < minLon) minLon = p.lon;
+    if (p.lon > maxLon) maxLon = p.lon;
+  }
+
+  const centerLat = (minLat + maxLat) / 2;
+  const centerLon = (minLon + maxLon) / 2;
+  const halfLat = Math.max((maxLat - minLat) / 2, MIN_BOUNDS_SPAN_DEG / 2);
+  const halfLon = Math.max((maxLon - minLon) / 2, MIN_BOUNDS_SPAN_DEG / 2);
+
+  return {
+    west: centerLon - halfLon,
+    south: centerLat - halfLat,
+    east: centerLon + halfLon,
+    north: centerLat + halfLat,
+    center: { lat: centerLat, lon: centerLon },
   };
 }
 

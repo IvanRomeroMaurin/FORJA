@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type CardioRoutePoint,
   computeCardioSplits,
+  computeRouteBounds,
   downsampleRoutePoints,
   projectRouteToViewport,
 } from '@forja/domain';
@@ -93,6 +94,36 @@ describe('projectRouteToViewport', () => {
         24,
       ),
     ).toBeNull();
+  });
+});
+
+describe('computeRouteBounds', () => {
+  it('returns null for empty routes', () => {
+    expect(computeRouteBounds([])).toBeNull();
+  });
+
+  it('computes exact bounding box and center for multi-point routes', () => {
+    const bounds = computeRouteBounds([
+      { lat: -34.61, lon: -58.4, elapsedSeconds: 0, distanceMeters: 0 },
+      { lat: -34.59, lon: -58.38, elapsedSeconds: 300, distanceMeters: 2500 },
+    ]);
+    expect(bounds).not.toBeNull();
+    expect(bounds!.west).toBeCloseTo(-58.4, 5);
+    expect(bounds!.east).toBeCloseTo(-58.38, 5);
+    expect(bounds!.south).toBeCloseTo(-34.61, 5);
+    expect(bounds!.north).toBeCloseTo(-34.59, 5);
+    expect(bounds!.center.lat).toBeCloseTo(-34.6, 5);
+    expect(bounds!.center.lon).toBeCloseTo(-58.39, 5);
+  });
+
+  it('enforces a minimum span when points are identical so map zoom stays usable', () => {
+    const bounds = computeRouteBounds([
+      { lat: -34.6, lon: -58.38, elapsedSeconds: 0, distanceMeters: 0 },
+      { lat: -34.6, lon: -58.38, elapsedSeconds: 10, distanceMeters: 0 },
+    ]);
+    expect(bounds).not.toBeNull();
+    expect(bounds!.east - bounds!.west).toBeGreaterThanOrEqual(0.001);
+    expect(bounds!.north - bounds!.south).toBeGreaterThanOrEqual(0.001);
   });
 });
 

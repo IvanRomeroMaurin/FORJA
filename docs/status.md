@@ -1,6 +1,6 @@
 # Estado del proyecto — Forja
 
-Última actualización: **2026-12-04**
+Última actualización: **2026-12-05**
 
 > **Regla:** este documento refleja solo lo verificado contra el código y ejecuciones reales. Si no coincide con el repo, el código tiene la razón y este archivo se corrige.
 
@@ -124,7 +124,7 @@ Leyenda: ✅ Completo y verificado · 🟡 En progreso / base lista · ⬜ Pendi
 
 - `pnpm --filter @forja/mobile db:generate` generó las migraciones SQLite embebibles `0000`–`0004` + `migrations.js`.
 - `pnpm run lint` (0 errores/warnings en fronteras mobile), `pnpm run format:check` → exit code `0`, `pnpm run typecheck` → exit code `0`, `pnpm run build` → exit code `0`.
-- `pnpm run test` ejecutó 33 suites / 170 tests verdes (incluyendo los tests de `cardio-route`, mobile `api-client`, `authenticated-client`, `auth-store`, `sync-engine`, `cardio-clock`, `activity-helpers`, `gps-track`, `local-events`, `calendar-cells` y config de runtime API).
+- `pnpm run test` ejecutó 33 suites / 173 tests verdes (incluyendo los tests de `cardio-route` con `computeRouteBounds`, mobile `api-client`, `authenticated-client`, `auth-store`, `sync-engine`, `cardio-clock`, `activity-helpers`, `gps-track`, `local-events`, `calendar-cells` y config de runtime API).
 - Las migraciones SQLite `0000`–`0003` se aplicaron en orden sobre un SQLite en memoria con `PRAGMA foreign_keys = ON`: el borrado de una sesión elimina sus intervalos y el índice único `(user_id, date)` de pasos rechaza duplicados.
 - `expo export --platform android` compiló el bundle Hermes `.hbc` con exit code `0`.
 - Flujo funcional base M1–M3 probado en dispositivo físico Android (Expo Go SDK 58) contra API local (`http://172.0.233.222:3000/api/v1`).
@@ -137,7 +137,7 @@ Leyenda: ✅ Completo y verificado · 🟡 En progreso / base lista · ⬜ Pendi
 - Decisión acordada: GPS (en segundo plano con `expo-task-manager`) y contador propio de pasos (sin depender de Google Fit ni Health Connect) se prueban en la etapa del Development Build / `.apk`.
 - GPS en segundo plano y contador local de pasos:
   - **Pasos (verificado en Samsung Android):** `LocalRecordingClient` contó pasos en segundo plano sin Google Fit ni Health Connect. Se sumó además lectura **en vivo paso a paso** en `LocalStepsModule.kt` (`Sensor.TYPE_STEP_COUNTER` con fallback a `TYPE_STEP_DETECTOR`, activo solo mientras `Hoy` está en pantalla), refresco automático por `AppState` y política estrictamente monotónica en `health-steps-policy.ts`.
-  - **GPS (verificado en Samsung Android):** engancha en vivo (`Location.watchPositionAsync` + servicio en primer plano). Se sumó captura de puntos de recorrido (`route_points` en PG `0006` + `route_points_json` en SQLite `0005`), **mapa vectorial de ruta GPS** (`CardioRouteMap` con SVG, marcadores de inicio/fin y de cada km) y **parciales por km/milla** (`CardioSplitsCard` + `computeCardioSplits` en `@forja/domain`), además de pasos en vivo durante Caminata/Trote/Sprint.
+  - **GPS (verificado en Samsung Android):** engancha en vivo (`Location.watchPositionAsync` + servicio en primer plano). Se sumó captura de puntos de recorrido (`route_points` en PG `0006` + `route_points_json` en SQLite `0005`), **mapa interactivo nativo** con `@maplibre/maplibre-react-native` v11 sobre tiles oscuros Carto Dark Matter / OpenStreetMap (`CardioRouteMap`, zoom/pan, centrar, modal a pantalla completa y fallback SVG en Expo Go o binarios sin MapLibre), **parciales por km/milla** (`CardioSplitsCard` + `computeCardioSplits` + `computeRouteBounds` en `@forja/domain`) y pasos en vivo durante Caminata/Trote/Sprint. Versión móvil en `app.json` subida a `0.3.0` para el nuevo binario con MapLibre.
   - **EAS Update (`expo-updates`):** configurado en `app.json` (`runtimeVersion: appVersion`) y `eas.json` (`channel` por perfil) para futuras actualizaciones OTA de JS/UI en segundos.
 - El motor de sync recorre toda la cola con cada `flush`; un motor sin handler para un item le suma un intento fallido. Ya pasaba con rutinas, ejercicios y entrenamientos y ahora también aplica a actividad (los items se reintentan igual, solo infla `attempts`).
 - Prueba física en teléfono Android de Modo Gym en vivo en modo avión (recuperación tras matar app + sincronización de sesiones y PRs al recuperar red).
