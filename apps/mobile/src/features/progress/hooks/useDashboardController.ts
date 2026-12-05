@@ -67,8 +67,9 @@ export function useDashboardController() {
     weightUnit: activity.weightUnit,
     distanceUnit: activity.distanceUnit,
     loaded: activity.loaded,
-    openHistory: () => router.push('/(tabs)/history'),
-    openProgress: () => router.push('/progress'),
-    openReports: () => router.push('/reports'),
+    openHistory: () => router.navigate('/(tabs)/history'),
+    openProgress: () =>
+      router.navigate({ pathname: '/(tabs)/history', params: { tab: 'progress' } }),
+    openReports: () => router.navigate({ pathname: '/(tabs)/history', params: { tab: 'reports' } }),
   };
 }
