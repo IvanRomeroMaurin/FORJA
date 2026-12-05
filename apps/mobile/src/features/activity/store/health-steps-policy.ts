@@ -4,8 +4,9 @@ export const STEP_SYNC_WINDOW_DAYS = 7;
 
 /**
  * Qué hacer cuando el sensor del dispositivo informa pasos de un día y ya hay un registro local.
- * El sensor gana si el registro actual ya venía de una fuente automática o si supera la carga
- * manual; no pisamos una carga manual más alta porque el usuario pudo haber sumado pasos extra.
+ * Es estrictamente monotónico: el sensor solo actualiza cuando trae MÁS pasos que lo guardado,
+ * así no pisa cargas manuales más altas ni retrocede pasos ya capturados en vivo antes de que
+ * `LocalRecordingClient` vuelque su último lote.
  */
 export function shouldAdoptHealthSteps(
   local: { steps: number; source: StepSource } | null,
@@ -14,10 +15,7 @@ export function shouldAdoptHealthSteps(
   if (local === null) {
     return sensorSteps > 0;
   }
-  if (sensorSteps === local.steps) {
-    return false;
-  }
-  return local.source !== 'MANUAL' || sensorSteps > local.steps;
+  return sensorSteps > local.steps;
 }
 
 /** Devuelve las últimas `days` fechas locales `YYYY-MM-DD` terminando en `today`, ordenadas de más vieja a más nueva. */

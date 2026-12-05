@@ -3,8 +3,10 @@ import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { type CardioDiscipline, computeCardioMetrics } from '@forja/domain';
 import { parseDecimalInput } from '@/shared/lib/format';
+import { emitLocalEvent } from '@/shared/lib/local-events';
 import {
   type CompleteLiveCardioInput,
+  applyGpsFixesToActiveSession,
   completeLiveCardioOffline,
   discardActiveCardioLocal,
   elapsedSecondsOf,
@@ -20,9 +22,13 @@ import type { LocalCardioSessionRecord } from '../data/activity.types';
 import { syncPendingActivity } from '../data/activity.remote';
 import {
   type GpsStartResult,
+  getLastGpsSignalMs,
   isGpsTrackingActive,
+  requestGpsPermission,
+  resetGpsSignal,
   startGpsTracking,
   stopGpsTracking,
+  watchForegroundGps,
 } from '../data/gps-tracking';
 import { isGpsSignalFresh } from '../store/gps-track';
 import {
@@ -32,6 +38,16 @@ import {
   speedForUnit,
 } from './activity-format';
 import { useActivityProfile } from './useActivityProfile';
+
+function latestTimestamp(a: number | null, b: number | null): number | null {
+  if (a === null) {
+    return b;
+  }
+  if (b === null) {
+    return a;
+  }
+  return Math.max(a, b);
+}
 
 export function useCardioLiveController() {
   const router = useRouter();
@@ -68,6 +84,7 @@ export function useCardioLiveController() {
       if (active) {
         setDiscipline(active.discipline);
         setGpsMeters(active.gpsDistanceMeters);
+        setGpsLastTs(latestTimestamp(getLastGpsSignalMs(), active.gpsLastTimestampMs));
         // Si el sistema mató el servicio mientras la app estaba cerrada, lo reactivamos al volver.
         if (active.gpsEnabled) {
           void isGpsTrackingActive().then((running) => {
@@ -96,15 +113,34 @@ export function useCardioLiveController() {
 
   const start = useCallback(async () => {
     const meters = parseDecimalInput(effortMetersInput);
-    const gps = useGps ? await startGpsTracking() : null;
-    setGpsResult(gps);
+    const permission = useGps ? await requestGpsPermission() : null;
+    resetGpsSignal();
+
+    // Persistimos la sesión antes de arrancar el GPS para no perder los primeros puntos recibidos.
     const created = await startLiveCardioOffline({
       userId,
       discipline,
       bodyWeightKg,
       effortMeters: meters !== null && meters > 0 ? Math.round(meters) : null,
-      gpsEnabled: gps === 'STARTED',
+      gpsEnabled: permission === 'STARTED',
     });
+
+    if (permission === 'STARTED') {
+      const started = await startGpsTracking();
+      setGpsResult(started);
+      if (started !== 'STARTED') {
+        const withoutGps: LocalCardioSessionRecord = { ...created, gpsEnabled: false };
+        await persistCardioSessionLocal(withoutGps);
+        setGpsMeters(0);
+        setGpsLastTs(null);
+        setNowMs(Date.now());
+        setSession(withoutGps);
+        return;
+      }
+    } else {
+      setGpsResult(permission);
+    }
+
     setGpsMeters(0);
     setGpsLastTs(null);
     setNowMs(Date.now());
@@ -134,7 +170,43 @@ export function useCardioLiveController() {
       ? Math.max(0, elapsedSeconds - session.openIntervalStartSeconds)
       : 0;
 
-  // La tarea de ubicación escribe en SQLite aunque la UI no esté viva; acá solo leemos el avance.
+  // En primer plano escuchamos `watchPositionAsync` directo para enganche rápido en Android/Samsung,
+  // mientras `startLocationUpdatesAsync` sostiene el recorrido cuando la pantalla se apaga.
+  useEffect(() => {
+    if (!session?.gpsEnabled || !running) {
+      return;
+    }
+    const sessionId = session.id;
+    let active = true;
+    let stopWatch: (() => void) | null = null;
+
+    void watchForegroundGps((fix) => {
+      void applyGpsFixesToActiveSession([fix])
+        .then(() => readCardioGpsProgress(sessionId))
+        .then((progress) => {
+          if (!active) {
+            return;
+          }
+          if (progress) {
+            setGpsMeters(progress.distanceMeters);
+          }
+          setGpsLastTs(latestTimestamp(getLastGpsSignalMs(), progress?.lastTimestampMs ?? null));
+        });
+    }).then((cleanup) => {
+      if (!active) {
+        cleanup();
+      } else {
+        stopWatch = cleanup;
+      }
+    });
+
+    return () => {
+      active = false;
+      stopWatch?.();
+    };
+  }, [session?.id, session?.gpsEnabled, running]);
+
+  // La tarea de ubicación escribe en SQLite aunque la UI no esté viva; acá reflejamos ese avance.
   const gpsPollTick = Math.floor(nowMs / 2000);
   useEffect(() => {
     if (!session?.gpsEnabled) {
@@ -143,7 +215,12 @@ export function useCardioLiveController() {
     void readCardioGpsProgress(session.id).then((progress) => {
       if (progress) {
         setGpsMeters(progress.distanceMeters);
-        setGpsLastTs(progress.lastTimestampMs);
+        setGpsLastTs(latestTimestamp(getLastGpsSignalMs(), progress.lastTimestampMs));
+      } else {
+        const signalTs = getLastGpsSignalMs();
+        if (signalTs !== null) {
+          setGpsLastTs(signalTs);
+        }
       }
     });
   }, [session?.id, session?.gpsEnabled, gpsPollTick]);
@@ -195,6 +272,7 @@ export function useCardioLiveController() {
     try {
       await stopGpsTracking();
       const completed = await completeLiveCardioOffline(input);
+      emitLocalEvent('activity-updated');
       void syncPendingActivity().catch(() => undefined);
       router.replace({ pathname: '/cardio/[id]', params: { id: completed.id } });
     } finally {

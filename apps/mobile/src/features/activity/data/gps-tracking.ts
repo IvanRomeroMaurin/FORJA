@@ -1,10 +1,43 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
+import { type GpsFix, MAX_ACCEPTED_ACCURACY_METERS } from '../store/gps-track';
 import { applyGpsFixesToActiveSession } from './activity.local';
 
 export const GPS_TASK_NAME = 'forja-cardio-gps';
 
 type LocationTaskBody = { locations: Location.LocationObject[] };
+
+/**
+ * Latido de señal GPS separado del ancla de distancia: se actualiza ante cualquier fix preciso
+ * aunque el usuario esté quieto, evitando falsos "GPS sin señal" al arrancar o en semáforos.
+ */
+let lastSignalTimestampMs: number | null = null;
+
+function toGpsFix(location: Location.LocationObject): GpsFix {
+  return {
+    latitude: location.coords.latitude,
+    longitude: location.coords.longitude,
+    accuracyMeters: location.coords.accuracy,
+    timestampMs: location.timestamp,
+  };
+}
+
+function recordGpsSignal(fixes: readonly GpsFix[]): void {
+  const hasAccurateFix = fixes.some(
+    (fix) => fix.accuracyMeters === null || fix.accuracyMeters <= MAX_ACCEPTED_ACCURACY_METERS,
+  );
+  if (hasAccurateFix) {
+    lastSignalTimestampMs = Date.now();
+  }
+}
+
+export function getLastGpsSignalMs(): number | null {
+  return lastSignalTimestampMs;
+}
+
+export function resetGpsSignal(): void {
+  lastSignalTimestampMs = null;
+}
 
 /**
  * Debe ejecutarse al cargar la app (módulo raíz), no dentro de un componente: cuando el sistema
@@ -19,18 +52,22 @@ export function registerActivityBackgroundTasks(): void {
     if (error || !data?.locations) {
       return;
     }
-    await applyGpsFixesToActiveSession(
-      data.locations.map((location) => ({
-        latitude: location.coords.latitude,
-        longitude: location.coords.longitude,
-        accuracyMeters: location.coords.accuracy,
-        timestampMs: location.timestamp,
-      })),
-    );
+    const fixes = data.locations.map(toGpsFix);
+    recordGpsSignal(fixes);
+    await applyGpsFixesToActiveSession(fixes);
   });
 }
 
 export type GpsStartResult = 'STARTED' | 'PERMISSION_DENIED' | 'UNAVAILABLE';
+
+export async function requestGpsPermission(): Promise<GpsStartResult> {
+  try {
+    const permission = await Location.requestForegroundPermissionsAsync();
+    return permission.granted ? 'STARTED' : 'PERMISSION_DENIED';
+  } catch {
+    return 'UNAVAILABLE';
+  }
+}
 
 /**
  * Pedimos solo el permiso "mientras se usa la app": el seguimiento corre como servicio en primer
@@ -49,7 +86,7 @@ export async function startGpsTracking(): Promise<GpsStartResult> {
     await Location.startLocationUpdatesAsync(GPS_TASK_NAME, {
       accuracy: Location.Accuracy.BestForNavigation,
       timeInterval: 2000,
-      distanceInterval: 5,
+      distanceInterval: 0,
       pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: true,
       foregroundService: {
@@ -65,7 +102,34 @@ export async function startGpsTracking(): Promise<GpsStartResult> {
   }
 }
 
+/**
+ * Lectura directa en primer plano mientras la pantalla de cardio está abierta: evita el retardo
+ * de JobScheduler que algunos fabricantes (como Samsung One UI) aplican a tareas de fondo.
+ */
+export async function watchForegroundGps(onFix: (fix: GpsFix) => void): Promise<() => void> {
+  try {
+    const subscription = await Location.watchPositionAsync(
+      {
+        accuracy: Location.Accuracy.BestForNavigation,
+        timeInterval: 2000,
+        distanceInterval: 0,
+      },
+      (location) => {
+        const fix = toGpsFix(location);
+        recordGpsSignal([fix]);
+        onFix(fix);
+      },
+    );
+    return () => {
+      subscription.remove();
+    };
+  } catch {
+    return () => undefined;
+  }
+}
+
 export async function stopGpsTracking(): Promise<void> {
+  resetGpsSignal();
   try {
     if (await Location.hasStartedLocationUpdatesAsync(GPS_TASK_NAME)) {
       await Location.stopLocationUpdatesAsync(GPS_TASK_NAME);

@@ -121,9 +121,10 @@ describe('shouldAdoptHealthSteps', () => {
     expect(shouldAdoptHealthSteps(null, 0)).toBe(false);
   });
 
-  it('keeps following automatic step sources once they are the source', () => {
+  it('is strictly monotonic so delayed batches never regress live sensor steps', () => {
     expect(shouldAdoptHealthSteps({ steps: 5000, source: 'DEVICE_SENSOR' }, 5200)).toBe(true);
     expect(shouldAdoptHealthSteps({ steps: 5000, source: 'DEVICE_SENSOR' }, 5000)).toBe(false);
+    expect(shouldAdoptHealthSteps({ steps: 5000, source: 'DEVICE_SENSOR' }, 4800)).toBe(false);
     expect(shouldAdoptHealthSteps({ steps: 5000, source: 'HEALTH_CONNECT' }, 5200)).toBe(true);
   });
 

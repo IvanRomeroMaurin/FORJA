@@ -1,7 +1,9 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { ACTIVITY_LIMITS } from '@forja/domain';
 import { toLocalDateKey } from '@/shared/lib/format';
+import { emitLocalEvent } from '@/shared/lib/local-events';
 import { getStepLogLocal, listStepLogsLocal, saveDailyStepsOffline } from '../data/activity.local';
 import type { LocalStepLogRecord } from '../data/activity.types';
 import { refreshActivityFromServer, syncPendingActivity } from '../data/activity.remote';
@@ -11,6 +13,7 @@ import {
   recentStepDates,
   shouldAdoptHealthSteps,
 } from '../store/health-steps-policy';
+import { estimateStepMetrics } from '../store/step-metrics';
 import { distanceToDisplay } from './activity-format';
 import { useActivityProfile } from './useActivityProfile';
 
@@ -19,9 +22,15 @@ interface SensorSyncOutcome {
   changedAny: boolean;
 }
 
+const LIVE_PERSIST_DEBOUNCE_MS = 2500;
+
 export function useStepsTodayController() {
   const { userId, biometrics, distanceUnit, dailyStepGoal } = useActivityProfile();
   const [log, setLog] = useState<LocalStepLogRecord | null>(null);
+  const [liveDelta, setLiveDelta] = useState(0);
+  const [focused, setFocused] = useState(false);
+  const [appActive, setAppActive] = useState(AppState.currentState === 'active');
+  const [liveSessionEpoch, setLiveSessionEpoch] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +39,35 @@ export function useStepsTodayController() {
   const [enabling, setEnabling] = useState(false);
   const [sensorError, setSensorError] = useState<string | null>(null);
 
+  const liveBaseStepsRef = useRef(0);
+  const liveDeltaRef = useRef(0);
+  const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const today = toLocalDateKey(new Date());
+
+  const persistLiveStepsNow = useCallback(async () => {
+    if (persistTimerRef.current) {
+      clearTimeout(persistTimerRef.current);
+      persistTimerRef.current = null;
+    }
+    const delta = liveDeltaRef.current;
+    if (!userId || delta <= 0) {
+      return;
+    }
+    const targetSteps = Math.min(ACTIVITY_LIMITS.maxDailySteps, liveBaseStepsRef.current + delta);
+    const reader = getStepReader();
+    const todayKey = toLocalDateKey(new Date());
+    const saved = await saveDailyStepsOffline({
+      userId,
+      date: todayKey,
+      steps: targetSteps,
+      source: reader.source,
+      biometrics,
+    });
+    setLog(saved);
+    emitLocalEvent('steps-updated');
+    void syncPendingActivity().catch(() => undefined);
+  }, [userId, biometrics]);
 
   /** Sincroniza los últimos 7 días desde el sensor del dispositivo hacia SQLite y la cola offline. */
   const syncFromDeviceSensor = useCallback(async (): Promise<SensorSyncOutcome> => {
@@ -72,8 +109,58 @@ export function useStepsTodayController() {
       }
     }
 
+    if (changedAny) {
+      emitLocalEvent('steps-updated');
+    }
+
     return { todayLog, changedAny };
   }, [userId, biometrics]);
+
+  const refreshAll = useCallback(
+    async (isCancelled: () => boolean) => {
+      if (!userId) {
+        return;
+      }
+      const local = await getStepLogLocal(userId, toLocalDateKey(new Date()));
+      let latestSteps = local?.steps ?? 0;
+      if (!isCancelled()) {
+        setLog(local);
+      }
+
+      const { todayLog } = await syncFromDeviceSensor();
+      if (todayLog) {
+        latestSteps = todayLog.steps;
+        if (!isCancelled()) {
+          setLog(todayLog);
+        }
+      }
+
+      liveBaseStepsRef.current = latestSteps;
+      liveDeltaRef.current = 0;
+      if (!isCancelled()) {
+        setLiveDelta(0);
+        setLiveSessionEpoch((n) => n + 1);
+      }
+
+      try {
+        await refreshActivityFromServer(userId);
+        const refreshed = await getStepLogLocal(userId, toLocalDateKey(new Date()));
+        if (!isCancelled() && refreshed) {
+          setLog(refreshed);
+          if (refreshed.steps > liveBaseStepsRef.current + liveDeltaRef.current) {
+            liveBaseStepsRef.current = refreshed.steps;
+            liveDeltaRef.current = 0;
+            setLiveDelta(0);
+            setLiveSessionEpoch((n) => n + 1);
+          }
+          emitLocalEvent('steps-updated');
+        }
+      } catch {
+        // Sin conexión: la tarjeta sigue funcionando desde SQLite.
+      }
+    },
+    [userId, syncFromDeviceSensor],
+  );
 
   const enableStepCounter = useCallback(async () => {
     setEnabling(true);
@@ -85,10 +172,14 @@ export function useStepsTodayController() {
         const { todayLog, changedAny } = await syncFromDeviceSensor();
         if (todayLog) {
           setLog(todayLog);
+          liveBaseStepsRef.current = todayLog.steps;
+          liveDeltaRef.current = 0;
+          setLiveDelta(0);
         }
         if (changedAny) {
           void syncPendingActivity().catch(() => undefined);
         }
+        setLiveSessionEpoch((n) => n + 1);
       } else {
         setSensorError(
           'Permiso de actividad física no otorgado. Podés activarlo desde Ajustes o cargar tus pasos manualmente.',
@@ -102,42 +193,81 @@ export function useStepsTodayController() {
 
   useFocusEffect(
     useCallback(() => {
-      if (!userId) {
-        return;
-      }
+      setFocused(true);
       let cancelled = false;
-      void (async () => {
-        const local = await getStepLogLocal(userId, toLocalDateKey(new Date()));
-        if (!cancelled) {
-          setLog(local);
-        }
-
-        const { todayLog } = await syncFromDeviceSensor();
-        if (todayLog && !cancelled) {
-          setLog(todayLog);
-        }
-
-        try {
-          await refreshActivityFromServer(userId);
-          const refreshed = await getStepLogLocal(userId, toLocalDateKey(new Date()));
-          if (!cancelled) {
-            setLog(refreshed);
-          }
-        } catch {
-          // Sin conexión: la tarjeta sigue funcionando desde SQLite.
-        }
-      })();
+      void refreshAll(() => cancelled);
       return () => {
         cancelled = true;
+        setFocused(false);
+        void persistLiveStepsNow();
       };
-    }, [userId, syncFromDeviceSensor]),
+    }, [refreshAll, persistLiveStepsNow]),
   );
 
+  // Al volver del bloqueo directo sobre Hoy (sin cambiar de pestaña), releemos el sensor y el servidor.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      const isNowActive = nextState === 'active';
+      setAppActive(isNowActive);
+      if (!isNowActive) {
+        void persistLiveStepsNow();
+      } else if (focused) {
+        void refreshAll(() => false);
+      }
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, [focused, refreshAll, persistLiveStepsNow]);
+
+  // Sensor de hardware paso a paso: solo activo cuando Hoy está visible en pantalla.
+  useEffect(() => {
+    if (!focused || !appActive || sensorStatus !== 'READY' || !userId) {
+      return;
+    }
+    const reader = getStepReader();
+    if (!reader.subscribeLiveSteps) {
+      return;
+    }
+    const unsubscribe = reader.subscribeLiveSteps((delta) => {
+      liveDeltaRef.current = delta;
+      setLiveDelta(delta);
+      if (persistTimerRef.current) {
+        clearTimeout(persistTimerRef.current);
+      }
+      persistTimerRef.current = setTimeout(() => {
+        void persistLiveStepsNow();
+      }, LIVE_PERSIST_DEBOUNCE_MS);
+    });
+    return () => {
+      unsubscribe();
+      if (persistTimerRef.current) {
+        clearTimeout(persistTimerRef.current);
+        persistTimerRef.current = null;
+      }
+    };
+  }, [focused, appActive, sensorStatus, userId, liveSessionEpoch, persistLiveStepsNow]);
+
+  const displayedSteps = Math.max(
+    log?.steps ?? 0,
+    Math.min(ACTIVITY_LIMITS.maxDailySteps, liveBaseStepsRef.current + liveDelta),
+  );
+
+  const liveMetrics = useMemo(() => {
+    if (log && displayedSteps === log.steps) {
+      return {
+        distanceKm: log.distanceKm,
+        estimatedCaloriesKcal: log.estimatedCaloriesKcal,
+      };
+    }
+    return estimateStepMetrics(displayedSteps, biometrics);
+  }, [log, displayedSteps, biometrics]);
+
   const openSheet = useCallback(() => {
-    setInput(log ? String(log.steps) : '');
+    setInput(displayedSteps > 0 ? String(displayedSteps) : '');
     setError(null);
     setSheetOpen(true);
-  }, [log]);
+  }, [displayedSteps]);
 
   const save = useCallback(async () => {
     const steps = Number(input.replace(/\D/g, ''));
@@ -156,25 +286,29 @@ export function useStepsTodayController() {
         source: 'MANUAL',
         biometrics,
       });
+      liveBaseStepsRef.current = saved.steps;
+      liveDeltaRef.current = 0;
+      setLiveDelta(0);
+      setLiveSessionEpoch((n) => n + 1);
       setLog(saved);
       setSheetOpen(false);
+      emitLocalEvent('steps-updated');
       void syncPendingActivity().catch(() => undefined);
     } finally {
       setSaving(false);
     }
   }, [input, userId, today, biometrics]);
 
-  const steps = log?.steps ?? 0;
   return {
-    steps,
+    steps: displayedSteps,
     goal: dailyStepGoal,
-    progress: dailyStepGoal > 0 ? Math.min(1, steps / dailyStepGoal) : 0,
-    distanceKm: log?.distanceKm ?? 0,
-    distanceDisplay: distanceToDisplay(log?.distanceKm ?? 0, distanceUnit) ?? 0,
+    progress: dailyStepGoal > 0 ? Math.min(1, displayedSteps / dailyStepGoal) : 0,
+    distanceKm: liveMetrics.distanceKm,
+    distanceDisplay: distanceToDisplay(liveMetrics.distanceKm, distanceUnit) ?? 0,
     distanceUnit,
-    caloriesKcal: log?.estimatedCaloriesKcal ?? 0,
-    hasLog: log !== null,
-    pendingSync: log?.syncStatus === 'PENDING',
+    caloriesKcal: liveMetrics.estimatedCaloriesKcal,
+    hasLog: log !== null || displayedSteps > 0,
+    pendingSync: log?.syncStatus === 'PENDING' || liveDelta > 0,
     sensorStatus,
     enabling,
     sensorError,

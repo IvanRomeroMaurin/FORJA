@@ -11,6 +11,8 @@ export interface StepReader {
   requestAccess(): Promise<boolean>;
   /** Pasos acumulados del día local `YYYY-MM-DD`, o `null` si no hay permiso o dato. */
   readStepsForDate(date: string): Promise<number | null>;
+  /** Escucha pasos en vivo desde el sensor de hardware mientras la pantalla está activa. */
+  subscribeLiveSteps?(onDelta: (delta: number) => void): () => void;
 }
 
 let activeStepReader: StepReader = deviceStepReader;

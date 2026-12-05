@@ -6,7 +6,7 @@ import {
 import type { StepReader } from './health-steps';
 
 /**
- * Lector de pasos propio sobre Android (`LocalRecordingClient` vía módulo Expo local).
+ * Lector de pasos propio sobre Android (`LocalRecordingClient` + `TYPE_STEP_COUNTER` vía módulo Expo local).
  * Cuenta pasos en segundo plano usando el hardware del teléfono sin depender de Google Fit,
  * Samsung Health ni Health Connect. En Expo Go o iOS el módulo nativo no existe y se declara
  * no disponible para caer limpiamente a carga manual.
@@ -100,5 +100,29 @@ export const deviceStepReader: StepReader = {
     } catch {
       return null;
     }
+  },
+
+  subscribeLiveSteps(onDelta) {
+    if (Platform.OS !== 'android') {
+      return () => undefined;
+    }
+    const native = getLocalStepsNativeModule();
+    if (!native || !native.hasPermission()) {
+      return () => undefined;
+    }
+    const subscription = native.addListener('onLiveSteps', (event) => {
+      if (Number.isFinite(event.delta) && event.delta > 0) {
+        onDelta(Math.round(event.delta));
+      }
+    });
+    const started = native.startLiveSteps();
+    if (!started) {
+      subscription.remove();
+      return () => undefined;
+    }
+    return () => {
+      subscription.remove();
+      native.stopLiveSteps();
+    };
   },
 };

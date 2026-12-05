@@ -1,8 +1,20 @@
 import { requireOptionalNativeModule } from 'expo';
 
+export interface LiveStepsEvent {
+  delta: number;
+}
+
 export interface LocalStepsNativeModule {
   isAvailable(): boolean;
   hasPermission(): boolean;
+  startLiveSteps(): boolean;
+  stopLiveSteps(): void;
+  addListener(
+    eventName: 'onLiveSteps',
+    listener: (event: LiveStepsEvent) => void,
+  ): {
+    remove(): void;
+  };
   subscribeAsync(): Promise<boolean>;
   readStepsForRangeAsync(startEpochMs: number, endEpochMs: number): Promise<number>;
 }
