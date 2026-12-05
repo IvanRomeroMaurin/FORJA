@@ -36,13 +36,22 @@ export function HistoryScreen() {
       <ScreenHeader
         title="Historial"
         rightAction={
-          <Pressable
-            onPress={c.openProgress}
-            className="min-h-[40px] justify-center rounded-full bg-surface px-4"
-            accessibilityRole="button"
-          >
-            <Text className="text-[14px] font-semibold text-ink">Progreso</Text>
-          </Pressable>
+          <View className="flex-row items-center gap-2">
+            <Pressable
+              onPress={c.openReports}
+              className="min-h-[38px] justify-center rounded-full bg-surface px-3.5"
+              accessibilityRole="button"
+            >
+              <Text className="text-[13px] font-semibold text-accent">Reportes</Text>
+            </Pressable>
+            <Pressable
+              onPress={c.openProgress}
+              className="min-h-[38px] justify-center rounded-full bg-surface px-3.5"
+              accessibilityRole="button"
+            >
+              <Text className="text-[13px] font-semibold text-ink">Progreso</Text>
+            </Pressable>
+          </View>
         }
       />
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>

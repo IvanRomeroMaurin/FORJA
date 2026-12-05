@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Calendar, Play } from 'lucide-react-native';
 import { CardioHomeSection, StepsTodayCard } from '@/features/activity';
-import { RecentActivity, StreakWeekSection } from '@/features/progress';
+import { DailySummaryCard, RecentActivity, StreakWeekSection } from '@/features/progress';
 import { getWeekdayLabel } from '@/shared/lib/weekdays';
 import { ListRow } from '@/shared/ui/ListRow';
 import { PrimaryButton } from '@/shared/ui/PrimaryButton';
@@ -63,6 +63,7 @@ export function HomeScreen() {
           </Pressable>
         ) : null}
         <CardioHomeSection />
+        <DailySummaryCard />
 
         <StepsTodayCard />
         <StreakWeekSection />

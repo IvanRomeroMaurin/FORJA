@@ -6,6 +6,7 @@ export interface HistoryWorkout {
   dateKey: string;
   durationMinutes: number;
   volumeKg: number;
+  caloriesKcal: number;
   syncStatus: 'SYNCED' | 'PENDING';
 }
 
@@ -15,12 +16,15 @@ export interface HistoryCardio {
   dateKey: string;
   durationSeconds: number;
   distanceKm: number | null;
+  caloriesKcal: number;
   syncStatus: 'SYNCED' | 'PENDING';
 }
 
 export interface HistoryStepLog {
   date: string;
   steps: number;
+  distanceKm: number;
+  caloriesKcal: number;
 }
 
 export interface ActivitySnapshot {

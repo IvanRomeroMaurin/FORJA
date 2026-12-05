@@ -44,6 +44,7 @@ export async function loadActivitySnapshot(userId: string): Promise<ActivitySnap
         dateKey: toLocalDateKey(new Date(row.finishedAt as string)),
         durationMinutes: row.durationMinutes,
         volumeKg: row.totalEffectiveVolumeKg,
+        caloriesKcal: row.estimatedCaloriesKcal,
         syncStatus: row.syncStatus,
       })),
     cardio: cardioRows.map((row) => ({
@@ -52,9 +53,15 @@ export async function loadActivitySnapshot(userId: string): Promise<ActivitySnap
       dateKey: toLocalDateKey(new Date(row.startedAt)),
       durationSeconds: row.durationSeconds,
       distanceKm: row.distanceKm,
+      caloriesKcal: row.estimatedCaloriesKcal,
       syncStatus: row.syncStatus,
     })),
-    stepLogs: stepRows.map((row) => ({ date: row.date, steps: row.steps })),
+    stepLogs: stepRows.map((row) => ({
+      date: row.date,
+      steps: row.steps,
+      distanceKm: row.distanceKm,
+      caloriesKcal: row.estimatedCaloriesKcal,
+    })),
   };
 }
 

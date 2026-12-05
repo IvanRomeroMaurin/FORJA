@@ -1,6 +1,11 @@
 import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
-import { addDaysToDateKey, startOfWeekDateKey, summarizeWeek } from '@forja/domain';
+import {
+  addDaysToDateKey,
+  startOfWeekDateKey,
+  summarizePeriodReport,
+  summarizeWeek,
+} from '@forja/domain';
 import { useActivitySnapshot } from './useActivitySnapshot';
 
 export function useDashboardController() {
@@ -38,14 +43,32 @@ export function useDashboardController() {
     [weekStart, activity.activeDays, activity.todayKey],
   );
 
+  const todayReport = useMemo(
+    () =>
+      summarizePeriodReport(
+        activity.todayKey,
+        activity.todayKey,
+        {
+          workouts: activity.snapshot.workouts,
+          cardio: activity.snapshot.cardio,
+          stepLogs: activity.snapshot.stepLogs,
+          activeDays: activity.activeDays,
+        },
+        activity.todayKey,
+      ),
+    [activity.snapshot, activity.activeDays, activity.todayKey],
+  );
+
   return {
     weekDays,
     streak: activity.streak,
     week,
+    todayReport,
     weightUnit: activity.weightUnit,
     distanceUnit: activity.distanceUnit,
     loaded: activity.loaded,
     openHistory: () => router.push('/(tabs)/history'),
     openProgress: () => router.push('/progress'),
+    openReports: () => router.push('/reports'),
   };
 }

@@ -117,5 +117,6 @@ export function useHistoryController() {
         ? router.push({ pathname: '/workout/[id]', params: { id: entry.id } })
         : router.push({ pathname: '/cardio/[id]', params: { id: entry.id } }),
     openProgress: () => router.push('/progress'),
+    openReports: () => router.push('/reports'),
   };
 }
