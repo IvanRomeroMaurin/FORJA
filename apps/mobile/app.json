@@ -3,7 +3,7 @@
     "name": "Forja",
     "slug": "forja",
     "scheme": "forja",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -11,6 +11,12 @@
       "image": "./assets/icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#121212"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/5a0a156d-32ae-4476-943d-c2e732cc35ed"
     },
     "newArchEnabled": true,
     "android": {
