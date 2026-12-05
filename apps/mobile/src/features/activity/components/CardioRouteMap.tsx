@@ -2,13 +2,15 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CameraRef, LngLatBounds } from '@maplibre/maplibre-react-native';
-import { Crosshair, Maximize2, X } from 'lucide-react-native';
+import { Crosshair, Maximize2, Moon, Sun, X } from 'lucide-react-native';
 import { type CardioRoutePoint, type CardioSplit, computeRouteBounds } from '@forja/domain';
 import {
   FORJA_DARK_MAP_STYLE_URL,
+  FORJA_LIGHT_MAP_STYLE_URL,
   FORJA_OFFLINE_MAP_STYLE,
   getMapLibreModule,
   type MapLibreModule,
+  type MapTheme,
 } from '@/shared/lib/maplibre';
 import { UI_COLORS } from '@/shared/ui/tokens';
 import { CardioRouteSvgFallback } from './CardioRouteSvgFallback';
@@ -63,6 +65,8 @@ interface InteractiveMapCanvasProps {
   bounds: LngLatBounds;
   fullSplits: readonly CardioSplit[];
   fullscreen: boolean;
+  mapTheme: MapTheme;
+  onToggleTheme: () => void;
   onExpand?: () => void;
 }
 
@@ -73,11 +77,21 @@ function InteractiveMapCanvas({
   bounds,
   fullSplits,
   fullscreen,
+  mapTheme,
+  onToggleTheme,
   onExpand,
 }: InteractiveMapCanvasProps) {
   const cameraRef = useRef<CameraRef>(null);
   const [offlineFallback, setOfflineFallback] = useState(false);
   const { Map, Camera, GeoJSONSource, Layer, Marker } = maplibre;
+
+  const activeStyleUrl =
+    mapTheme === 'light' ? FORJA_LIGHT_MAP_STYLE_URL : FORJA_DARK_MAP_STYLE_URL;
+
+  const handleToggleTheme = useCallback(() => {
+    setOfflineFallback(false);
+    onToggleTheme();
+  }, [onToggleTheme]);
 
   const padding = useMemo(
     () =>
@@ -99,7 +113,7 @@ function InteractiveMapCanvas({
     <View className="flex-1">
       <Map
         style={{ flex: 1 }}
-        mapStyle={offlineFallback ? FORJA_OFFLINE_MAP_STYLE : FORJA_DARK_MAP_STYLE_URL}
+        mapStyle={offlineFallback ? FORJA_OFFLINE_MAP_STYLE : activeStyleUrl}
         onDidFailLoadingMap={() => setOfflineFallback(true)}
         // En tarjeta dentro de ScrollView, TextureView respeta border-radius sin parpadeo en Android.
         androidView={fullscreen ? 'surface' : 'texture'}
@@ -159,7 +173,7 @@ function InteractiveMapCanvas({
               'circle-radius': 6.5,
               'circle-color': UI_COLORS.accent,
               'circle-stroke-width': 2.5,
-              'circle-stroke-color': UI_COLORS.ink,
+              'circle-stroke-color': mapTheme === 'light' ? UI_COLORS.bg : UI_COLORS.ink,
             }}
           />
         </GeoJSONSource>
@@ -183,6 +197,19 @@ function InteractiveMapCanvas({
         style={{ top: fullscreen ? undefined : 10, bottom: fullscreen ? 28 : undefined }}
       >
         <Pressable
+          accessibilityLabel={
+            mapTheme === 'dark' ? 'Cambiar a mapa claro' : 'Cambiar a mapa oscuro'
+          }
+          onPress={handleToggleTheme}
+          className="h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface/90 active:opacity-80"
+        >
+          {mapTheme === 'dark' ? (
+            <Sun size={18} color={UI_COLORS.ink} />
+          ) : (
+            <Moon size={18} color={UI_COLORS.ink} />
+          )}
+        </Pressable>
+        <Pressable
           accessibilityLabel="Centrar recorrido"
           onPress={recenter}
           className="h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface/90 active:opacity-80"
@@ -205,8 +232,13 @@ function InteractiveMapCanvas({
 
 export function CardioRouteMap({ points, splits, height = 240 }: CardioRouteMapProps) {
   const [fullscreen, setFullscreen] = useState(false);
+  const [mapTheme, setMapTheme] = useState<MapTheme>('dark');
   const insets = useSafeAreaInsets();
   const maplibre = useMemo(() => getMapLibreModule(), []);
+  const toggleTheme = useCallback(
+    () => setMapTheme((prev) => (prev === 'dark' ? 'light' : 'dark')),
+    [],
+  );
 
   const routeBounds = useMemo(() => computeRouteBounds(points), [points]);
   const lngLatBounds = useMemo<LngLatBounds | null>(
@@ -256,6 +288,8 @@ export function CardioRouteMap({ points, splits, height = 240 }: CardioRouteMapP
               bounds={lngLatBounds}
               fullSplits={fullSplits}
               fullscreen={false}
+              mapTheme={mapTheme}
+              onToggleTheme={toggleTheme}
               onExpand={() => setFullscreen(true)}
             />
           </View>
@@ -274,6 +308,8 @@ export function CardioRouteMap({ points, splits, height = 240 }: CardioRouteMapP
                 bounds={lngLatBounds}
                 fullSplits={fullSplits}
                 fullscreen
+                mapTheme={mapTheme}
+                onToggleTheme={toggleTheme}
               />
 
               <View

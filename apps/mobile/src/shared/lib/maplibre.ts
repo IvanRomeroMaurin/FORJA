@@ -3,12 +3,14 @@ import type { StyleSpecification } from '@maplibre/maplibre-react-native';
 import { TurboModuleRegistry } from 'react-native';
 
 export type MapLibreModule = typeof MapLibreType;
+export type MapTheme = 'dark' | 'light';
 
 /**
- * Estilo vectorial oscuro de OpenFreeMap (basado en OpenStreetMap, 100% gratuito,
- * sin API key ni marcas de agua y con fondo `#0c0c0c` acorde al tema carbón de Forja).
+ * Estilos vectoriales de OpenFreeMap (basados en OpenStreetMap, 100% gratuitos,
+ * sin API key ni marcas de agua): `dark` carbón y `liberty` claro tipo Google/Apple Maps.
  */
 export const FORJA_DARK_MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
+export const FORJA_LIGHT_MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 
 /**
  * Estilo inline mínimo para modo sin conexión si el estilo remoto todavía no está en caché:
