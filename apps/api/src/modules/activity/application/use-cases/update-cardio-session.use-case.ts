@@ -3,6 +3,7 @@ import {
   type CardioSessionDto,
   type UpdateCardioSessionInput,
   computeCardioMetrics,
+  downsampleRoutePoints,
 } from '@forja/domain';
 import { UNIT_OF_WORK, type IUnitOfWork } from '../../../../common/contracts/unit-of-work.contract';
 import {
@@ -68,6 +69,10 @@ export class UpdateCardioSessionUseCase {
         estimatedCaloriesKcal,
         notes: input.notes ?? null,
         intervals: toIntervalRecords(input.intervals),
+        routePoints:
+          input.routePoints !== undefined
+            ? downsampleRoutePoints(input.routePoints)
+            : existing.routePoints,
       }),
     );
 

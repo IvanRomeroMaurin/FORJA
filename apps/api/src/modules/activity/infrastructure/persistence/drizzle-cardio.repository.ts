@@ -75,6 +75,7 @@ export class DrizzleCardioRepository implements ICardioRepository {
         record.bodyWeightKgSnapshot !== null ? record.bodyWeightKgSnapshot.toFixed(2) : null,
       estimatedCaloriesKcal: record.estimatedCaloriesKcal,
       notes: record.notes,
+      routePoints: record.routePoints.length > 0 ? [...record.routePoints] : null,
     };
   }
 

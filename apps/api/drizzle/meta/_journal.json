@@ -43,6 +43,13 @@
       "when": 1796415850659,
       "tag": "0005_add_device_sensor_step_source",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796464035559,
+      "tag": "0006_add_cardio_route_points",
+      "breakpoints": true
     }
   ]
 }

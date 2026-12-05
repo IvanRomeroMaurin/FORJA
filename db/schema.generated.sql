@@ -85,6 +85,7 @@ CREATE TABLE public.cardio_sessions (
     notes text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    route_points jsonb,
     CONSTRAINT chk_cardio_sessions_calories_non_negative CHECK ((estimated_calories_kcal >= 0)),
     CONSTRAINT chk_cardio_sessions_discipline CHECK (((discipline)::text = ANY ((ARRAY['CAMINATA'::character varying, 'TROTE'::character varying, 'SPRINT'::character varying, 'CICLISMO'::character varying, 'NATACION'::character varying])::text[]))),
     CONSTRAINT chk_cardio_sessions_distance_range CHECK (((distance_km IS NULL) OR ((distance_km >= (0)::numeric) AND (distance_km <= (500)::numeric)))),

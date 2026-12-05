@@ -1,4 +1,9 @@
-import type { CardioDiscipline, CardioIntervalKind, CardioMode } from '@forja/domain';
+import type {
+  CardioDiscipline,
+  CardioIntervalKind,
+  CardioMode,
+  CardioRoutePoint,
+} from '@forja/domain';
 import type { CardioSessionEntity } from '../entities/cardio-session.entity';
 
 export const CARDIO_REPOSITORY = Symbol('CARDIO_REPOSITORY');
@@ -22,6 +27,7 @@ export interface SaveCardioSessionRecord {
     durationSeconds: number;
     distanceMeters: number | null;
   }>;
+  routePoints: readonly CardioRoutePoint[];
 }
 
 export interface ICardioRepository {

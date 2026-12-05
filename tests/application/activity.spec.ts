@@ -70,6 +70,7 @@ function inMemoryCardioRepo() {
       ),
       createdAt,
       new Date(),
+      r.routePoints,
     );
   const repo: ICardioRepository = {
     findById: async (id) => sessions.get(id) ?? null,
@@ -112,7 +113,16 @@ describe('SaveCardioSessionUseCase', () => {
     const { repo } = inMemoryCardioRepo();
     const useCase = new SaveCardioSessionUseCase(repo, profileReader(70), unitOfWork);
 
-    const dto = await useCase.execute(USER, validInput());
+    const dto = await useCase.execute(
+      USER,
+      validInput({
+        routePoints: [
+          { lat: -34.6, lon: -58.38, elapsedSeconds: 0, distanceMeters: 0 },
+          { lat: -34.59, lon: -58.38, elapsedSeconds: 300, distanceMeters: 1000 },
+        ],
+      }),
+    );
+    expect(dto.routePoints).toHaveLength(2);
 
     expect(dto.estimatedCaloriesKcal).toBe(280);
     expect(dto.bodyWeightKgSnapshot).toBe(70);
@@ -169,7 +179,16 @@ describe('SaveCardioSessionUseCase', () => {
     const { repo } = inMemoryCardioRepo();
     const useCase = new SaveCardioSessionUseCase(repo, profileReader(null), unitOfWork);
 
-    const dto = await useCase.execute(USER, validInput());
+    const dto = await useCase.execute(
+      USER,
+      validInput({
+        routePoints: [
+          { lat: -34.6, lon: -58.38, elapsedSeconds: 0, distanceMeters: 0 },
+          { lat: -34.59, lon: -58.38, elapsedSeconds: 300, distanceMeters: 1000 },
+        ],
+      }),
+    );
+    expect(dto.routePoints).toHaveLength(2);
 
     expect(dto.estimatedCaloriesKcal).toBe(0);
     expect(dto.bodyWeightKgSnapshot).toBeNull();

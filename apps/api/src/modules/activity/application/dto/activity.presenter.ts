@@ -31,6 +31,7 @@ export function toCardioSessionDto(entity: CardioSessionEntity): CardioSessionDt
       durationSeconds: interval.durationSeconds,
       distanceMeters: interval.distanceMeters,
     })),
+    routePoints: [...entity.routePoints],
     createdAt: entity.createdAt.toISOString(),
     updatedAt: entity.updatedAt.toISOString(),
   };

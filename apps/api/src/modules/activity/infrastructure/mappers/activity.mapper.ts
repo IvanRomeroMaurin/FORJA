@@ -37,6 +37,7 @@ export function mapCardioSessionRow(
     intervals,
     row.createdAt,
     row.updatedAt,
+    row.routePoints ?? [],
   );
 }
 

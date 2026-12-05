@@ -1,0 +1,1 @@
+ALTER TABLE "cardio_sessions" ADD COLUMN "route_points" jsonb;

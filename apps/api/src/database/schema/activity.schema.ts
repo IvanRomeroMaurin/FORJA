@@ -4,6 +4,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   smallint,
@@ -13,7 +14,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { generateUuidV7 } from '@forja/domain';
+import { type CardioRoutePoint, generateUuidV7 } from '@forja/domain';
 import { users } from './auth.schema';
 
 export const cardioSessions = pgTable(
@@ -34,6 +35,7 @@ export const cardioSessions = pgTable(
     bodyWeightKgSnapshot: numeric('body_weight_kg_snapshot', { precision: 5, scale: 2 }),
     estimatedCaloriesKcal: integer('estimated_calories_kcal').notNull().default(0),
     notes: text('notes'),
+    routePoints: jsonb('route_points').$type<CardioRoutePoint[]>(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

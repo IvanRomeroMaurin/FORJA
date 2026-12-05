@@ -20,6 +20,7 @@ export const ACTIVITY_LIMITS = {
   maxDistanceKm: 500,
   maxIntervals: 200,
   maxIntervalDistanceMeters: 100_000,
+  maxRoutePoints: 2_000,
   maxDailySteps: 200_000,
   minRpe: 1,
   maxRpe: 10,
@@ -38,6 +39,18 @@ export const CardioIntervalInputSchema = z.object({
     .nullable()
     .optional(),
 });
+
+export const CardioRoutePointSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+  elapsedSeconds: z.number().min(0).max(ACTIVITY_LIMITS.maxDurationSeconds),
+  distanceMeters: z
+    .number()
+    .min(0)
+    .max(ACTIVITY_LIMITS.maxDistanceKm * 1000),
+});
+
+export type CardioRoutePoint = z.infer<typeof CardioRoutePointSchema>;
 
 const CardioSessionBase = z.object({
   discipline: CardioDisciplineSchema,
@@ -58,6 +71,7 @@ const CardioSessionBase = z.object({
     .optional(),
   notes: z.string().trim().max(1000).nullable().optional(),
   intervals: z.array(CardioIntervalInputSchema).max(ACTIVITY_LIMITS.maxIntervals).default([]),
+  routePoints: z.array(CardioRoutePointSchema).max(ACTIVITY_LIMITS.maxRoutePoints).optional(),
 });
 
 function validateUniqueIntervalOrder(
@@ -132,6 +146,7 @@ export const CardioSessionDtoSchema = z.object({
   estimatedCaloriesKcal: z.number().int().min(0),
   notes: z.string().nullable(),
   intervals: z.array(CardioIntervalDtoSchema),
+  routePoints: z.array(CardioRoutePointSchema).default([]),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });

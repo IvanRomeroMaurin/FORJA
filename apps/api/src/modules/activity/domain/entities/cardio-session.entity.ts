@@ -1,4 +1,4 @@
-import type { CardioDiscipline, CardioMode } from '@forja/domain';
+import type { CardioDiscipline, CardioMode, CardioRoutePoint } from '@forja/domain';
 import type { CardioIntervalEntity } from './cardio-interval.entity';
 
 export class CardioSessionEntity {
@@ -17,6 +17,7 @@ export class CardioSessionEntity {
     public readonly intervals: readonly CardioIntervalEntity[],
     public readonly createdAt: Date,
     public readonly updatedAt: Date,
+    public readonly routePoints: readonly CardioRoutePoint[] = [],
   ) {}
 
   isOwnedBy(actorUserId: string): boolean {
