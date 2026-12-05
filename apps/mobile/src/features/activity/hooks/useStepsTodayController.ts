@@ -39,11 +39,25 @@ export function useStepsTodayController() {
   const [enabling, setEnabling] = useState(false);
   const [sensorError, setSensorError] = useState<string | null>(null);
 
+  const biometricsRef = useRef(biometrics);
+  biometricsRef.current = biometrics;
+
+  const currentDayRef = useRef(toLocalDateKey(new Date()));
   const liveBaseStepsRef = useRef(0);
   const liveDeltaRef = useRef(0);
+  const highWaterStepsRef = useRef(0);
   const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const today = toLocalDateKey(new Date());
+
+  const resetIfDayChanged = useCallback((todayKey: string) => {
+    if (currentDayRef.current !== todayKey) {
+      currentDayRef.current = todayKey;
+      liveBaseStepsRef.current = 0;
+      liveDeltaRef.current = 0;
+      highWaterStepsRef.current = 0;
+    }
+  }, []);
 
   const persistLiveStepsNow = useCallback(async () => {
     if (persistTimerRef.current) {
@@ -54,20 +68,25 @@ export function useStepsTodayController() {
     if (!userId || delta <= 0) {
       return;
     }
-    const targetSteps = Math.min(ACTIVITY_LIMITS.maxDailySteps, liveBaseStepsRef.current + delta);
-    const reader = getStepReader();
     const todayKey = toLocalDateKey(new Date());
+    resetIfDayChanged(todayKey);
+    const targetSteps = Math.min(
+      ACTIVITY_LIMITS.maxDailySteps,
+      Math.max(highWaterStepsRef.current, liveBaseStepsRef.current + delta),
+    );
+    highWaterStepsRef.current = targetSteps;
+    const reader = getStepReader();
     const saved = await saveDailyStepsOffline({
       userId,
       date: todayKey,
       steps: targetSteps,
       source: reader.source,
-      biometrics,
+      biometrics: biometricsRef.current,
     });
     setLog(saved);
     emitLocalEvent('steps-updated');
     void syncPendingActivity().catch(() => undefined);
-  }, [userId, biometrics]);
+  }, [userId, resetIfDayChanged]);
 
   /** Sincroniza los últimos 7 días desde el sensor del dispositivo hacia SQLite y la cola offline. */
   const syncFromDeviceSensor = useCallback(async (): Promise<SensorSyncOutcome> => {
@@ -101,7 +120,7 @@ export function useStepsTodayController() {
         date,
         steps: sensorSteps,
         source: reader.source,
-        biometrics,
+        biometrics: biometricsRef.current,
       });
       changedAny = true;
       if (date === todayKey) {
@@ -114,27 +133,31 @@ export function useStepsTodayController() {
     }
 
     return { todayLog, changedAny };
-  }, [userId, biometrics]);
+  }, [userId]);
 
   const refreshAll = useCallback(
     async (isCancelled: () => boolean) => {
       if (!userId) {
         return;
       }
-      const local = await getStepLogLocal(userId, toLocalDateKey(new Date()));
-      let latestSteps = local?.steps ?? 0;
+      const todayKey = toLocalDateKey(new Date());
+      resetIfDayChanged(todayKey);
+
+      const local = await getStepLogLocal(userId, todayKey);
+      let latestSteps = Math.max(highWaterStepsRef.current, local?.steps ?? 0);
       if (!isCancelled()) {
         setLog(local);
       }
 
       const { todayLog } = await syncFromDeviceSensor();
       if (todayLog) {
-        latestSteps = todayLog.steps;
+        latestSteps = Math.max(latestSteps, todayLog.steps);
         if (!isCancelled()) {
           setLog(todayLog);
         }
       }
 
+      highWaterStepsRef.current = latestSteps;
       liveBaseStepsRef.current = latestSteps;
       liveDeltaRef.current = 0;
       if (!isCancelled()) {
@@ -144,10 +167,15 @@ export function useStepsTodayController() {
 
       try {
         await refreshActivityFromServer(userId);
-        const refreshed = await getStepLogLocal(userId, toLocalDateKey(new Date()));
+        const refreshed = await getStepLogLocal(userId, todayKey);
         if (!isCancelled() && refreshed) {
           setLog(refreshed);
-          if (refreshed.steps > liveBaseStepsRef.current + liveDeltaRef.current) {
+          const currentDisplayed = Math.max(
+            highWaterStepsRef.current,
+            liveBaseStepsRef.current + liveDeltaRef.current,
+          );
+          if (refreshed.steps > currentDisplayed) {
+            highWaterStepsRef.current = refreshed.steps;
             liveBaseStepsRef.current = refreshed.steps;
             liveDeltaRef.current = 0;
             setLiveDelta(0);
@@ -159,7 +187,7 @@ export function useStepsTodayController() {
         // Sin conexión: la tarjeta sigue funcionando desde SQLite.
       }
     },
-    [userId, syncFromDeviceSensor],
+    [userId, resetIfDayChanged, syncFromDeviceSensor],
   );
 
   const enableStepCounter = useCallback(async () => {
@@ -171,10 +199,12 @@ export function useStepsTodayController() {
       if (granted) {
         const { todayLog, changedAny } = await syncFromDeviceSensor();
         if (todayLog) {
-          setLog(todayLog);
-          liveBaseStepsRef.current = todayLog.steps;
+          const next = Math.max(highWaterStepsRef.current, todayLog.steps);
+          highWaterStepsRef.current = next;
+          liveBaseStepsRef.current = next;
           liveDeltaRef.current = 0;
           setLiveDelta(0);
+          setLog(todayLog);
         }
         if (changedAny) {
           void syncPendingActivity().catch(() => undefined);
@@ -230,7 +260,15 @@ export function useStepsTodayController() {
       return;
     }
     const unsubscribe = reader.subscribeLiveSteps((delta) => {
+      // El delta del hardware es monotónico dentro de una misma sesión de escucha.
+      if (delta <= liveDeltaRef.current) {
+        return;
+      }
       liveDeltaRef.current = delta;
+      const nextTotal = Math.min(ACTIVITY_LIMITS.maxDailySteps, liveBaseStepsRef.current + delta);
+      if (nextTotal > highWaterStepsRef.current) {
+        highWaterStepsRef.current = nextTotal;
+      }
       setLiveDelta(delta);
       if (persistTimerRef.current) {
         clearTimeout(persistTimerRef.current);
@@ -249,6 +287,7 @@ export function useStepsTodayController() {
   }, [focused, appActive, sensorStatus, userId, liveSessionEpoch, persistLiveStepsNow]);
 
   const displayedSteps = Math.max(
+    highWaterStepsRef.current,
     log?.steps ?? 0,
     Math.min(ACTIVITY_LIMITS.maxDailySteps, liveBaseStepsRef.current + liveDelta),
   );
@@ -284,8 +323,9 @@ export function useStepsTodayController() {
         date: today,
         steps,
         source: 'MANUAL',
-        biometrics,
+        biometrics: biometricsRef.current,
       });
+      highWaterStepsRef.current = saved.steps;
       liveBaseStepsRef.current = saved.steps;
       liveDeltaRef.current = 0;
       setLiveDelta(0);
@@ -297,7 +337,7 @@ export function useStepsTodayController() {
     } finally {
       setSaving(false);
     }
-  }, [input, userId, today, biometrics]);
+  }, [input, userId, today]);
 
   return {
     steps: displayedSteps,

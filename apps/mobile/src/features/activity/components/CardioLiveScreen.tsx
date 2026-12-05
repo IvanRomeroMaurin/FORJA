@@ -1,4 +1,5 @@
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Footprints } from 'lucide-react-native';
 import { formatClock, formatPace } from '@/shared/lib/format';
 import { PrimaryButton } from '@/shared/ui/PrimaryButton';
 import { ScreenHeader } from '@/shared/ui/ScreenHeader';
@@ -124,6 +125,21 @@ export function CardioLiveScreen() {
             { label: 'Calorías', value: String(c.caloriesKcal), unit: 'kcal' },
           ]}
         />
+
+        {c.showSessionSteps ? (
+          <View className="mx-4 mb-3 flex-row items-center justify-between rounded-2xl bg-surface px-4 py-3.5">
+            <View className="flex-row items-center gap-2.5">
+              <Footprints size={18} color={UI_COLORS.steps} strokeWidth={2} />
+              <Text className="text-[14px] font-medium text-ink-muted">Pasos en esta sesión</Text>
+            </View>
+            <Text
+              style={{ fontVariant: ['tabular-nums'] }}
+              className="text-[20px] font-bold text-ink"
+            >
+              {c.sessionSteps.toLocaleString('es-AR')}
+            </Text>
+          </View>
+        ) : null}
 
         {openKind ? (
           <View className="flex-row items-center justify-between mx-4 mb-3 rounded-2xl bg-surface px-4 py-3">

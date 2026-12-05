@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { type CardioDiscipline, computeCardioMetrics } from '@forja/domain';
@@ -30,6 +30,7 @@ import {
   stopGpsTracking,
   watchForegroundGps,
 } from '../data/gps-tracking';
+import { getStepReader } from '../data/health-steps';
 import { isGpsSignalFresh } from '../store/gps-track';
 import {
   distanceFromDisplay,
@@ -38,6 +39,8 @@ import {
   speedForUnit,
 } from './activity-format';
 import { useActivityProfile } from './useActivityProfile';
+
+const STEP_DISCIPLINES = new Set<CardioDiscipline>(['CAMINATA', 'TROTE', 'SPRINT']);
 
 function latestTimestamp(a: number | null, b: number | null): number | null {
   if (a === null) {
@@ -63,6 +66,9 @@ export function useCardioLiveController() {
   const [gpsResult, setGpsResult] = useState<GpsStartResult | null>(null);
   const [gpsMeters, setGpsMeters] = useState(0);
   const [gpsLastTs, setGpsLastTs] = useState<number | null>(null);
+  const [sessionStepsDelta, setSessionStepsDelta] = useState(0);
+  const sessionStepsBaseRef = useRef(0);
+  const sessionStepsDeltaRef = useRef(0);
 
   const [finishOpen, setFinishOpen] = useState(false);
   const [distanceInput, setDistanceInput] = useState('');
@@ -143,6 +149,9 @@ export function useCardioLiveController() {
 
     setGpsMeters(0);
     setGpsLastTs(null);
+    sessionStepsBaseRef.current = 0;
+    sessionStepsDeltaRef.current = 0;
+    setSessionStepsDelta(0);
     setNowMs(Date.now());
     setSession(created);
   }, [userId, discipline, bodyWeightKg, effortMetersInput, useGps]);
@@ -165,6 +174,30 @@ export function useCardioLiveController() {
 
   const elapsedSeconds = session ? elapsedSecondsOf(session, nowMs) : 0;
   const running = session?.clockResumedAt != null;
+  const showSessionSteps = session !== null && STEP_DISCIPLINES.has(session.discipline);
+
+  // Pasos en vivo de la sesión para caminata/trote/sprint usando el mismo sensor de hardware.
+  useEffect(() => {
+    if (!showSessionSteps || !running) {
+      return;
+    }
+    const reader = getStepReader();
+    if (!reader.subscribeLiveSteps) {
+      return;
+    }
+    const unsubscribe = reader.subscribeLiveSteps((delta) => {
+      if (delta > sessionStepsDeltaRef.current) {
+        sessionStepsDeltaRef.current = delta;
+        setSessionStepsDelta(delta);
+      }
+    });
+    return () => {
+      unsubscribe();
+      sessionStepsBaseRef.current += sessionStepsDeltaRef.current;
+      sessionStepsDeltaRef.current = 0;
+      setSessionStepsDelta(0);
+    };
+  }, [showSessionSteps, running]);
   const blockSeconds =
     session && session.openIntervalKind !== null && session.openIntervalStartSeconds !== null
       ? Math.max(0, elapsedSeconds - session.openIntervalStartSeconds)
@@ -307,6 +340,8 @@ export function useCardioLiveController() {
     gpsResult,
     gpsSignal: session?.gpsEnabled ? isGpsSignalFresh(gpsLastTs, nowMs) : null,
     liveDistanceKm: distanceKm,
+    showSessionSteps,
+    sessionSteps: sessionStepsBaseRef.current + sessionStepsDelta,
     effortMetersInput,
     distanceUnit,
     running,
