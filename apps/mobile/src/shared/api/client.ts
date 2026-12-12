@@ -114,8 +114,12 @@ export function createAuthenticatedApiClient(options: AuthenticatedApiClientOpti
       });
 
       if (!response.ok) {
-        await options.storage.clearTokens();
-        options.onSessionExpired?.();
+        // Solo expiramos la sesión si el servidor rechaza el refresh (401/403).
+        // Ante errores temporales 5xx o caída de red preservamos los tokens para seguir offline.
+        if (response.status === 401 || response.status === 403) {
+          await options.storage.clearTokens();
+          options.onSessionExpired?.();
+        }
         return null;
       }
 

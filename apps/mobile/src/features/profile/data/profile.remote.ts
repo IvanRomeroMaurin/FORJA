@@ -15,10 +15,27 @@ import {
   UserProfileResponseSchema,
 } from '@forja/domain';
 import { apiClient } from '@/shared/api/authenticated-client';
+import { ApiRequestError } from '@/shared/api/client';
+import { profileOverviewCache } from '@/shared/storage/secure-storage';
 
 export const profileRemote = {
-  getOverview(): Promise<ProfileOverviewResponse> {
-    return apiClient.request('/profile', ProfileOverviewResponseSchema, { method: 'GET' });
+  async getOverview(): Promise<ProfileOverviewResponse> {
+    try {
+      const fresh = await apiClient.request('/profile', ProfileOverviewResponseSchema, {
+        method: 'GET',
+      });
+      await profileOverviewCache.save(fresh);
+      return fresh;
+    } catch (error) {
+      if (error instanceof ApiRequestError && (error.status === 401 || error.status === 403)) {
+        throw error;
+      }
+      const cached = await profileOverviewCache.get();
+      if (cached) {
+        return cached;
+      }
+      throw error;
+    }
   },
 
   completeOnboarding(input: CompleteOnboardingRequest): Promise<UserProfileResponse> {

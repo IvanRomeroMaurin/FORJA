@@ -8,7 +8,7 @@ import {
   calculateAgeYears,
   generateUuidV7,
 } from '@forja/domain';
-import { useAuthStore } from '@/features/auth';
+import { persistOnboardingCompletedLocally } from '@/features/auth';
 import { ApiRequestError } from '@/shared/api/client';
 import { profileRemote } from '../data/profile.remote';
 
@@ -64,7 +64,7 @@ export function useOnboardingController() {
     try {
       await profileRemote.completeOnboarding(parsed.data);
       await queryClient.invalidateQueries({ queryKey: ['profile'] });
-      useAuthStore.getState().markOnboardingCompleted();
+      await persistOnboardingCompletedLocally();
     } catch (error) {
       if (error instanceof ApiRequestError) {
         setErrorMessage(error.message);

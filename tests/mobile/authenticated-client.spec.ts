@@ -96,4 +96,33 @@ describe('createAuthenticatedApiClient', () => {
     expect(storage.clearTokens).toHaveBeenCalledTimes(1);
     expect(onSessionExpired).toHaveBeenCalledTimes(1);
   });
+
+  it('conserva tokens y no cierra sesión cuando el refresh falla por error temporal 503', async () => {
+    const storage: AuthTokenStore = {
+      getAccessToken: vi.fn(async () => 'expired-access'),
+      getRefreshToken: vi.fn(async () => 'valid-refresh'),
+      saveTokens: vi.fn(),
+      clearTokens: vi.fn(async () => undefined),
+    };
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/auth/refresh')) {
+        return jsonResponse(503, { message: 'Servicio temporalmente no disponible' });
+      }
+      return jsonResponse(401, { message: 'Token expirado' });
+    });
+    const onSessionExpired = vi.fn();
+
+    const client = createAuthenticatedApiClient({
+      storage,
+      onSessionExpired,
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      getBaseUrl: () => 'http://api.test/api/v1',
+    });
+
+    await expect(client.request('/profile', OkSchema)).rejects.toThrow(ApiRequestError);
+    expect(storage.clearTokens).not.toHaveBeenCalled();
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
 });
