@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { type SetType, kgToLb, lbToKg } from '@forja/domain';
+import { type SetType, calculateStrengthCaloriesKcal, kgToLb, lbToKg } from '@forja/domain';
 import { useAuthStore } from '@/features/auth';
 import {
   type LocalExerciseRecord,
@@ -10,6 +10,7 @@ import {
   seedDefaultExercisesOffline,
 } from '@/features/exercises';
 import { profileRemote } from '@/features/profile';
+import { toLocalDateKey } from '@/shared/lib/format';
 import {
   type LocalPersonalRecord,
   type LocalWorkoutSessionRecord,
@@ -19,6 +20,7 @@ import {
   updateCompletedWorkoutOffline,
 } from '../data/workouts.local';
 import { syncPendingWorkouts } from '../data/workouts.remote';
+import { resolveWorkoutTiming } from './workout-timing';
 
 const SET_TYPE_CYCLE: readonly SetType[] = ['EFECTIVA', 'CALENTAMIENTO', 'FALLO', 'DROPSET'];
 
@@ -29,6 +31,9 @@ export function useWorkoutDetailController(sessionId: string) {
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState<LocalWorkoutSessionRecord | null>(null);
   const [draft, setDraft] = useState<LocalWorkoutSessionRecord | null>(null);
+  const [draftDateKey, setDraftDateKey] = useState('');
+  const [draftDurationText, setDraftDurationText] = useState('');
+  const [timingError, setTimingError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [catalog, setCatalog] = useState<LocalExerciseRecord[]>([]);
@@ -76,13 +81,44 @@ export function useWorkoutDetailController(sessionId: string) {
       return;
     }
     setDraft(JSON.parse(JSON.stringify(session)) as LocalWorkoutSessionRecord);
+    setDraftDateKey(toLocalDateKey(new Date(session.finishedAt ?? session.startedAt)));
+    setDraftDurationText(String(Math.max(1, session.durationMinutes)));
+    setTimingError(null);
     setEditing(true);
   }, [session]);
 
   const cancelEditing = useCallback(() => {
     setDraft(null);
+    setTimingError(null);
     setEditing(false);
   }, []);
+
+  const updateDraftDate = useCallback((nextDate: string) => {
+    setDraftDateKey(nextDate);
+    setTimingError(null);
+  }, []);
+
+  const updateDraftDuration = useCallback((nextDuration: string) => {
+    setDraftDurationText(nextDuration);
+    setTimingError(null);
+  }, []);
+
+  const previewCaloriesKcal = useMemo(() => {
+    if (!draft) {
+      return null;
+    }
+    const weight =
+      draft.bodyWeightKgSnapshot ?? overviewQuery.data?.profile?.currentWeightKg ?? null;
+    const durationMinutes = Number(draftDurationText.trim());
+    if (!weight || weight <= 0 || !Number.isInteger(durationMinutes) || durationMinutes < 1) {
+      return draft.estimatedCaloriesKcal;
+    }
+    return calculateStrengthCaloriesKcal({
+      weightKg: weight,
+      durationMinutes,
+      rpe: draft.rpe,
+    });
+  }, [draft, draftDurationText, overviewQuery.data?.profile?.currentWeightKg]);
 
   const updateDraftTitle = useCallback((title: string) => {
     setDraft((prev) => (prev ? { ...prev, title } : prev));
@@ -169,21 +205,41 @@ export function useWorkoutDetailController(sessionId: string) {
       Alert.alert('Título requerido', 'Ingresá un nombre para la sesión.');
       return;
     }
+    const resolvedTiming = resolveWorkoutTiming({
+      dateKey: draftDateKey,
+      durationMinutesText: draftDurationText,
+      anchorFinishedAt: draft.finishedAt,
+    });
+    if ('error' in resolvedTiming) {
+      setTimingError(resolvedTiming.error);
+      return;
+    }
     setSaving(true);
     try {
       await updateCompletedWorkoutOffline({
         ...draft,
         title: draft.title.trim(),
+        startedAt: resolvedTiming.result.startedAt,
+        finishedAt: resolvedTiming.result.finishedAt,
+        bodyWeightKgSnapshot:
+          draft.bodyWeightKgSnapshot ?? overviewQuery.data?.profile?.currentWeightKg ?? null,
         notes: draft.notes?.trim() ? draft.notes.trim() : null,
       });
       void syncPendingWorkouts().catch(() => undefined);
       setEditing(false);
       setDraft(null);
+      setTimingError(null);
       await loadData();
     } finally {
       setSaving(false);
     }
-  }, [draft, loadData]);
+  }, [
+    draft,
+    draftDateKey,
+    draftDurationText,
+    overviewQuery.data?.profile?.currentWeightKg,
+    loadData,
+  ]);
 
   const confirmDelete = useCallback(() => {
     if (!session) {
@@ -220,6 +276,10 @@ export function useWorkoutDetailController(sessionId: string) {
     loading,
     session,
     draft,
+    draftDateKey,
+    draftDurationText,
+    timingError,
+    previewCaloriesKcal,
     editing,
     saving,
     weightUnit,
@@ -229,6 +289,8 @@ export function useWorkoutDetailController(sessionId: string) {
     startEditing,
     cancelEditing,
     updateDraftTitle,
+    updateDraftDate,
+    updateDraftDuration,
     updateDraftNotes,
     updateDraftRpe,
     updateDraftSetField,

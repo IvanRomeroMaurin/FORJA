@@ -70,6 +70,17 @@ export function HistoryCalendarPanel() {
       <Text className="px-5 pt-6 pb-2 text-[18px] font-bold text-ink">
         {shortDate(c.selectedKey)}
       </Text>
+      {c.selectedDayReport.totalExpenditureKcal > 0 ? (
+        <ListRow
+          title="Gasto calórico del día"
+          subtitle={
+            c.selectedDayReport.totalBasalCaloriesKcal > 0
+              ? `Basal ${c.selectedDayReport.totalBasalCaloriesKcal.toLocaleString('es-AR')} + Ejercicio ${c.selectedDayReport.totalCaloriesKcal.toLocaleString('es-AR')} kcal`
+              : 'Solo ejercicio registrado'
+          }
+          rightText={`${c.selectedDayReport.totalExpenditureKcal.toLocaleString('es-AR')} kcal`}
+        />
+      ) : null}
       {c.stepsOfSelected !== null ? (
         <ListRow
           title="Pasos"

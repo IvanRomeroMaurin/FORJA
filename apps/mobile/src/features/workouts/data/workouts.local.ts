@@ -21,6 +21,7 @@ import {
   localWorkoutSets,
 } from '@/shared/db/schema';
 import { sqliteSyncQueueStore } from '@/shared/db/sync-queue.store';
+import { emitLocalEvent } from '@/shared/lib/local-events';
 
 export interface LocalWorkoutSetRecord {
   id: string;
@@ -107,6 +108,8 @@ export interface CompleteWorkoutSessionLocalInput {
   rpe: number | null;
   notes: string | null;
   bodyWeightKgSnapshot: number | null;
+  startedAt?: string;
+  finishedAt?: string;
 }
 
 export interface CompleteWorkoutResult {
@@ -587,12 +590,11 @@ export async function recalculateLocalPersonalRecords(
 export async function completeWorkoutSessionOffline(
   input: CompleteWorkoutSessionLocalInput,
 ): Promise<CompleteWorkoutResult> {
-  const finishedAt = new Date().toISOString();
+  const startedAt = input.startedAt ?? input.session.startedAt;
+  const finishedAt = input.finishedAt ?? new Date().toISOString();
   const durationMinutes = Math.max(
     1,
-    Math.round(
-      (new Date(finishedAt).getTime() - new Date(input.session.startedAt).getTime()) / 60_000,
-    ),
+    Math.round((new Date(finishedAt).getTime() - new Date(startedAt).getTime()) / 60_000),
   );
 
   const normalizedExercises: LocalWorkoutExerciseRecord[] = input.session.exercises.map(
@@ -661,6 +663,7 @@ export async function completeWorkoutSessionOffline(
   const completedSession: LocalWorkoutSessionRecord = {
     ...input.session,
     status: 'COMPLETED',
+    startedAt,
     finishedAt,
     durationMinutes,
     rpe: input.rpe,
@@ -713,6 +716,8 @@ export async function completeWorkoutSessionOffline(
     payloadJson: JSON.stringify(syncPayload),
     createdAt: finishedAt,
   });
+
+  emitLocalEvent('activity-updated');
 
   return { session: completedSession, newPersonalRecords };
 }
@@ -800,6 +805,8 @@ export async function updateCompletedWorkoutOffline(
     createdAt: updated.updatedAt,
   });
 
+  emitLocalEvent('activity-updated');
+
   return updated;
 }
 
@@ -823,6 +830,8 @@ export async function deleteCompletedWorkoutOffline(
     payloadJson: JSON.stringify({ id: sessionId }),
     createdAt: new Date().toISOString(),
   });
+
+  emitLocalEvent('activity-updated');
 }
 
 export async function markWorkoutSyncedLocal(sessionId: string): Promise<void> {

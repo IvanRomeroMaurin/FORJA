@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { addDaysToDateKey, startOfWeekDateKey } from '@forja/domain';
+import { addDaysToDateKey, startOfWeekDateKey, summarizePeriodReport } from '@forja/domain';
 import { buildMonthCells } from './calendar-cells';
 import { useActivitySnapshot } from './useActivitySnapshot';
 
@@ -85,6 +85,22 @@ export function useHistoryController() {
   const stepsOfSelected =
     activity.snapshot.stepLogs.find((s) => s.date === selectedKey)?.steps ?? null;
 
+  const selectedDayReport = useMemo(
+    () =>
+      summarizePeriodReport(
+        selectedKey,
+        selectedKey,
+        {
+          workouts: activity.snapshot.workouts,
+          cardio: activity.snapshot.cardio,
+          stepLogs: activity.snapshot.stepLogs,
+          basalDailyKcal: activity.bmrKcal,
+        },
+        activity.todayKey,
+      ),
+    [activity.snapshot, activity.bmrKcal, activity.todayKey, selectedKey],
+  );
+
   const shift = (direction: -1 | 1) => {
     if (mode === 'week') {
       setAnchor(addDaysToDateKey(anchorKey, 7 * direction));
@@ -100,6 +116,7 @@ export function useHistoryController() {
     markers,
     entries,
     stepsOfSelected,
+    selectedDayReport,
     selectedKey,
     todayKey: activity.todayKey,
     anchorKey,

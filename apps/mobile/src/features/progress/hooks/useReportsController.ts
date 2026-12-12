@@ -99,27 +99,36 @@ export function useReportsController() {
           cardio: activity.snapshot.cardio,
           stepLogs: activity.snapshot.stepLogs,
           activeDays: activity.activeDays,
+          basalDailyKcal: activity.bmrKcal,
         },
         todayKey,
       ),
-    [range.fromKey, range.toKey, activity.snapshot, activity.activeDays, todayKey],
+    [
+      range.fromKey,
+      range.toKey,
+      activity.snapshot,
+      activity.activeDays,
+      activity.bmrKcal,
+      todayKey,
+    ],
   );
 
   const chartData = useMemo(() => {
+    const includeBasal = report.basalDailyKcal > 0;
     if (period === 'weekly') {
       return report.dailyPoints.map((point, index) => ({
         label: WEEKDAY_SHORT[index] ?? '',
-        value: point.totalCaloriesKcal,
+        value: includeBasal ? point.totalExpenditureKcal : point.totalCaloriesKcal,
       }));
     }
     if (period === 'monthly') {
       return groupDailyPointsByWeek(report.dailyPoints).map((bucket) => ({
         label: bucket.label,
-        value: bucket.totalCaloriesKcal,
+        value: includeBasal ? bucket.totalExpenditureKcal : bucket.totalCaloriesKcal,
       }));
     }
     return [];
-  }, [period, report.dailyPoints]);
+  }, [period, report.dailyPoints, report.basalDailyKcal]);
 
   const cardioTotals = useMemo(
     () =>
@@ -146,12 +155,12 @@ export function useReportsController() {
     [activity.snapshot.stepLogs, cursorKey],
   );
 
-  const activeDaysBreakdown = useMemo(
+  const dailyBreakdown = useMemo(
     () =>
       [...report.dailyPoints]
-        .filter((d) => d.totalCaloriesKcal > 0 || d.sessionsCount > 0 || d.steps > 0)
+        .filter((d) => d.dateKey <= todayKey)
         .sort((a, b) => b.dateKey.localeCompare(a.dateKey)),
-    [report.dailyPoints],
+    [report.dailyPoints, todayKey],
   );
 
   const previous = useCallback(() => {
@@ -198,7 +207,7 @@ export function useReportsController() {
     dayWorkouts,
     dayCardio,
     dayStepLog,
-    activeDaysBreakdown,
+    dailyBreakdown,
     weightUnit: activity.weightUnit,
     distanceUnit: activity.distanceUnit,
     dailyStepGoal: activity.dailyStepGoal,

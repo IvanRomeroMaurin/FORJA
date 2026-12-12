@@ -53,10 +53,11 @@ export function useDashboardController() {
           cardio: activity.snapshot.cardio,
           stepLogs: activity.snapshot.stepLogs,
           activeDays: activity.activeDays,
+          basalDailyKcal: activity.bmrKcal,
         },
         activity.todayKey,
       ),
-    [activity.snapshot, activity.activeDays, activity.todayKey],
+    [activity.snapshot, activity.activeDays, activity.todayKey, activity.bmrKcal],
   );
 
   return {

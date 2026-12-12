@@ -13,6 +13,7 @@ import {
   type LiveWorkoutLaunchParams,
   useLiveWorkoutController,
 } from '../hooks/useLiveWorkoutController';
+import { WorkoutTimingFields } from './WorkoutTimingFields';
 
 const SET_TYPE_BADGE: Record<SetType, { short: string; label: string; color: string }> = {
   EFECTIVA: {
@@ -94,12 +95,17 @@ function SetNumericInput({
 export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
   const {
     loading,
+    isManual,
     session,
+    activeRoutine,
     weightUnit,
     exerciseById,
     lastPerfMap,
     elapsedDisplay,
     durationMinutesDisplay,
+    sessionDate,
+    durationMinutesText,
+    timingError,
     restSecondsRemaining,
     restDisplay,
     liveStats,
@@ -113,7 +119,11 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
     goBack,
     setPickerMode,
     setPickerSearch,
+    openFinishSheet,
     setFinishSheetOpen,
+    setSessionDate,
+    setDurationMinutesText,
+    loadRoutineDay,
     setRpe,
     setNotes,
     displayWeightValue,
@@ -150,11 +160,15 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
     <View className="flex-1 bg-canvas">
       <ScreenHeader
         title={session.title}
-        subtitle={`En curso · ${elapsedDisplay}`}
+        subtitle={
+          isManual
+            ? `Carga retroactiva · ${durationMinutesDisplay} min`
+            : `En curso · ${elapsedDisplay}`
+        }
         onBack={goBack}
         rightAction={
           <Pressable
-            onPress={() => setFinishSheetOpen(true)}
+            onPress={openFinishSheet}
             className="min-h-[40px] items-center justify-center rounded-xl bg-accent px-3.5"
             accessibilityRole="button"
           >
@@ -210,19 +224,55 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
             unit: weightUnit,
           },
           {
-            label: 'Tiempo',
-            value: elapsedDisplay,
+            label: isManual ? 'Duración' : 'Tiempo',
+            value: isManual ? String(durationMinutesDisplay) : elapsedDisplay,
+            unit: isManual ? 'min' : undefined,
           },
         ]}
       />
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 48 }}>
+        {isManual ? (
+          <View className="mx-4 mb-3 rounded-2xl bg-surface px-4 py-4">
+            <WorkoutTimingFields
+              dateKey={sessionDate}
+              durationMinutesText={durationMinutesText}
+              error={timingError}
+              onChangeDate={setSessionDate}
+              onChangeDuration={setDurationMinutesText}
+            />
+          </View>
+        ) : null}
+
         {session.exercises.length === 0 ? (
-          <View className="gap-3 px-5 py-8">
-            <Text className="text-[15px] font-medium text-ink">Sesión libre vacía</Text>
-            <Text className="text-[14px] text-ink-muted">
-              Agregá ejercicios del catálogo para empezar a registrar series.
+          <View className="gap-3 px-5 py-6">
+            <Text className="text-[15px] font-medium text-ink">
+              {isManual ? 'Elegí qué entrenaste' : 'Sesión libre vacía'}
             </Text>
+            <Text className="text-[14px] text-ink-muted">
+              {isManual
+                ? 'Cargá un día de tu rutina activa o agregá ejercicios del catálogo.'
+                : 'Agregá ejercicios del catálogo para empezar a registrar series.'}
+            </Text>
+            {isManual && activeRoutine && activeRoutine.days.length > 0 ? (
+              <View className="mt-1 gap-2">
+                <Text className="text-[12px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Tu rutina: {activeRoutine.name}
+                </Text>
+                <View className="-mx-5">
+                  {activeRoutine.days.map((day) => (
+                    <ListRow
+                      key={day.id}
+                      title={day.name}
+                      subtitle={`${day.exercises.length} ejercicios`}
+                      rightText="Cargar"
+                      showChevron
+                      onPress={() => void loadRoutineDay(activeRoutine.id, day.id)}
+                    />
+                  ))}
+                </View>
+              </View>
+            ) : null}
           </View>
         ) : (
           session.exercises.map((ex, exIdx) => {
@@ -435,6 +485,14 @@ export function LiveWorkoutScreen(props: LiveWorkoutLaunchParams) {
             ]}
           />
         </View>
+
+        <WorkoutTimingFields
+          dateKey={sessionDate}
+          durationMinutesText={durationMinutesText}
+          error={timingError}
+          onChangeDate={setSessionDate}
+          onChangeDuration={setDurationMinutesText}
+        />
 
         <View className="gap-2">
           <Text className="text-[13px] font-medium text-ink-muted">

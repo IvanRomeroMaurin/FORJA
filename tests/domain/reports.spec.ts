@@ -88,4 +88,50 @@ describe('reports calculations', () => {
     expect(weeks[0]?.totalCaloriesKcal).toBe(1300);
     expect(weeks[0]?.label).toBe('S1');
   });
+
+  it('adds daily basal expenditure (BMR) to exercise calories and excludes future days', () => {
+    const report = summarizePeriodReport(
+      '2026-12-07',
+      '2026-12-13',
+      {
+        workouts: [
+          { dateKey: '2026-12-07', durationMinutes: 60, volumeKg: 6000, caloriesKcal: 400 },
+        ],
+        cardio: [
+          {
+            dateKey: '2026-12-08',
+            discipline: 'TROTE',
+            durationSeconds: 1800,
+            distanceKm: 5,
+            caloriesKcal: 320,
+          },
+        ],
+        stepLogs: [
+          { date: '2026-12-07', steps: 8000, distanceKm: 5.8, caloriesKcal: 260 },
+          { date: '2026-12-09', steps: 5000, distanceKm: 3.6, caloriesKcal: 160 },
+        ],
+        basalDailyKcal: 1750,
+      },
+      '2026-12-09',
+    );
+
+    // 3 días transcurridos (07, 08, 09); 4 días futuros (10..13) sin basal.
+    expect(report.elapsedDays).toBe(3);
+    expect(report.basalDailyKcal).toBe(1750);
+    expect(report.totalBasalCaloriesKcal).toBe(5250);
+    expect(report.totalCaloriesKcal).toBe(1140);
+    expect(report.totalExpenditureKcal).toBe(6390);
+    expect(report.avgDailyExpenditureKcal).toBe(2130);
+
+    // Día 07: 1750 basal + 400 gym + 260 pasos = 2410 kcal
+    expect(report.dailyPoints[0]?.basalCaloriesKcal).toBe(1750);
+    expect(report.dailyPoints[0]?.totalExpenditureKcal).toBe(2410);
+    // Día 10 (futuro): 0 basal y 0 gasto total
+    expect(report.dailyPoints[3]?.basalCaloriesKcal).toBe(0);
+    expect(report.dailyPoints[3]?.totalExpenditureKcal).toBe(0);
+
+    const weeks = groupDailyPointsByWeek(report.dailyPoints);
+    expect(weeks[0]?.basalCaloriesKcal).toBe(5250);
+    expect(weeks[0]?.totalExpenditureKcal).toBe(6390);
+  });
 });

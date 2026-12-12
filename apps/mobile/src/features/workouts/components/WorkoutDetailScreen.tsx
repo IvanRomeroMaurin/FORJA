@@ -11,6 +11,7 @@ import { StatusText } from '@/shared/ui/StatusText';
 import { TextField } from '@/shared/ui/TextField';
 import { UI_COLORS } from '@/shared/ui/tokens';
 import { useWorkoutDetailController } from '../hooks/useWorkoutDetailController';
+import { WorkoutTimingFields } from './WorkoutTimingFields';
 
 const SET_TYPE_LABEL: Record<SetType, string> = {
   EFECTIVA: 'Efectiva',
@@ -32,6 +33,10 @@ export function WorkoutDetailScreen({ sessionId, newPrsCount = 0 }: WorkoutDetai
     loading,
     session,
     draft,
+    draftDateKey,
+    draftDurationText,
+    timingError,
+    previewCaloriesKcal,
     editing,
     saving,
     weightUnit,
@@ -41,6 +46,8 @@ export function WorkoutDetailScreen({ sessionId, newPrsCount = 0 }: WorkoutDetai
     startEditing,
     cancelEditing,
     updateDraftTitle,
+    updateDraftDate,
+    updateDraftDuration,
     updateDraftNotes,
     updateDraftRpe,
     updateDraftSetField,
@@ -205,6 +212,24 @@ export function WorkoutDetailScreen({ sessionId, newPrsCount = 0 }: WorkoutDetai
         ) : (
           <View className="gap-4 mx-4 mb-3 rounded-2xl bg-surface px-4 py-4">
             <TextField label="Título" value={activeData.title} onChangeText={updateDraftTitle} />
+            <WorkoutTimingFields
+              dateKey={draftDateKey}
+              durationMinutesText={draftDurationText}
+              error={timingError}
+              onChangeDate={updateDraftDate}
+              onChangeDuration={updateDraftDuration}
+            />
+            {previewCaloriesKcal !== null ? (
+              <View className="flex-row items-center justify-between rounded-xl bg-canvas px-3.5 py-2.5">
+                <Text className="text-[13px] text-ink-muted">Calorías estimadas</Text>
+                <Text
+                  style={{ fontVariant: ['tabular-nums'] }}
+                  className="text-[14px] font-bold text-accent"
+                >
+                  {previewCaloriesKcal.toLocaleString('es-AR')} kcal
+                </Text>
+              </View>
+            ) : null}
             <View className="gap-2">
               <Text className="text-[13px] font-medium text-ink-muted">RPE</Text>
               <View className="flex-row flex-wrap gap-1.5">

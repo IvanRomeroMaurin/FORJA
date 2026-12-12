@@ -18,7 +18,12 @@ import {
   seedDefaultExercisesOffline,
 } from '@/features/exercises';
 import { profileRemote } from '@/features/profile';
-import { getRoutineByIdLocal } from '@/features/routines';
+import {
+  type LocalRoutineRecord,
+  getActiveRoutineLocal,
+  getRoutineByIdLocal,
+} from '@/features/routines';
+import { toLocalDateKey } from '@/shared/lib/format';
 import {
   type LocalLastPerformance,
   type LocalWorkoutSessionRecord,
@@ -30,6 +35,7 @@ import {
   startWorkoutSessionOffline,
 } from '../data/workouts.local';
 import { syncPendingWorkouts } from '../data/workouts.remote';
+import { resolveWorkoutTiming } from './workout-timing';
 
 const SET_TYPE_CYCLE: readonly SetType[] = ['EFECTIVA', 'CALENTAMIENTO', 'FALLO', 'DROPSET'];
 
@@ -46,15 +52,18 @@ function formatClock(totalSeconds: number): string {
 export interface LiveWorkoutLaunchParams {
   routineId?: string;
   routineDayId?: string;
+  mode?: 'live' | 'manual';
 }
 
 export function useLiveWorkoutController(params: LiveWorkoutLaunchParams) {
   const router = useRouter();
   const userId = useAuthStore((state) => state.user?.id ?? '');
+  const isManual = params.mode === 'manual';
 
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState<LocalWorkoutSessionRecord | null>(null);
   const [catalog, setCatalog] = useState<LocalExerciseRecord[]>([]);
+  const [activeRoutine, setActiveRoutine] = useState<LocalRoutineRecord | null>(null);
   const [lastPerfMap, setLastPerfMap] = useState<Map<string, LocalLastPerformance>>(new Map());
 
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -64,6 +73,10 @@ export function useLiveWorkoutController(params: LiveWorkoutLaunchParams) {
   const [pickerSearch, setPickerSearch] = useState('');
 
   const [finishSheetOpen, setFinishSheetOpen] = useState(false);
+  const [sessionDate, setSessionDate] = useState(() => toLocalDateKey(new Date()));
+  const [durationMinutesText, setDurationMinutesText] = useState(() => (isManual ? '60' : ''));
+  const [durationEdited, setDurationEdited] = useState(isManual);
+  const [timingError, setTimingError] = useState<string | null>(null);
   const [rpe, setRpe] = useState<number | null>(null);
   const [notes, setNotes] = useState('');
   const [finishing, setFinishing] = useState(false);
@@ -104,16 +117,20 @@ export function useLiveWorkoutController(params: LiveWorkoutLaunchParams) {
     void (async () => {
       setLoading(true);
       await seedDefaultExercisesOffline();
-      const exercises = await listExercisesLocal(userId);
+      const [exercises, routine] = await Promise.all([
+        listExercisesLocal(userId),
+        getActiveRoutineLocal(userId),
+      ]);
       if (cancelled) {
         return;
       }
       setCatalog(exercises);
+      setActiveRoutine(routine);
 
       let active = await getActiveWorkoutSessionLocal(userId);
 
       if (!active) {
-        let title = 'Entrenamiento libre';
+        let title = isManual ? 'Entrenamiento cargado' : 'Entrenamiento libre';
         let initialExercises: Array<{
           exerciseId: string;
           restSeconds: number;
@@ -209,6 +226,18 @@ export function useLiveWorkoutController(params: LiveWorkoutLaunchParams) {
     return Math.max(0, Math.floor((nowMs - new Date(session.startedAt).getTime()) / 1000));
   }, [session, nowMs]);
 
+  const elapsedMinutes = Math.max(1, Math.round(elapsedSeconds / 60));
+
+  const effectiveDurationMinutes = useMemo(() => {
+    if (isManual || durationEdited || finishSheetOpen) {
+      const parsed = Number(durationMinutesText.trim());
+      if (Number.isInteger(parsed) && parsed >= 1) {
+        return parsed;
+      }
+    }
+    return elapsedMinutes;
+  }, [isManual, durationEdited, finishSheetOpen, durationMinutesText, elapsedMinutes]);
+
   const liveStats = useMemo(() => {
     if (!session) {
       return { completedSets: 0, totalSets: 0, effectiveVolumeKg: 0, estimatedKcal: 0 };
@@ -216,11 +245,14 @@ export function useLiveWorkoutController(params: LiveWorkoutLaunchParams) {
     const allSets = session.exercises.flatMap((ex) => ex.sets);
     const completedSets = allSets.filter((s) => s.completed).length;
     const effectiveVolumeKg = calculateSessionEffectiveVolume(allSets);
-    const durationMinutes = Math.max(1, Math.round(elapsedSeconds / 60));
     const weight = currentBodyWeightKg ?? session.bodyWeightKgSnapshot;
     const estimatedKcal =
       weight && weight > 0
-        ? calculateStrengthCaloriesKcal({ weightKg: weight, durationMinutes, rpe })
+        ? calculateStrengthCaloriesKcal({
+            weightKg: weight,
+            durationMinutes: effectiveDurationMinutes,
+            rpe,
+          })
         : 0;
     return {
       completedSets,
@@ -228,7 +260,7 @@ export function useLiveWorkoutController(params: LiveWorkoutLaunchParams) {
       effectiveVolumeKg,
       estimatedKcal,
     };
-  }, [session, elapsedSeconds, currentBodyWeightKg, rpe]);
+  }, [session, effectiveDurationMinutes, currentBodyWeightKg, rpe]);
 
   const startRestTimer = useCallback(
     (seconds: number) => {
@@ -323,7 +355,7 @@ export function useLiveWorkoutController(params: LiveWorkoutLaunchParams) {
               return s;
             }
             const nextCompleted = !s.completed;
-            if (nextCompleted) {
+            if (nextCompleted && !isManual) {
               shouldStartRestFor = ex.restSeconds;
             }
             return {
@@ -347,7 +379,7 @@ export function useLiveWorkoutController(params: LiveWorkoutLaunchParams) {
         restTimerDurationSeconds: shouldStartRestFor ?? session.restTimerDurationSeconds,
       });
     },
-    [session, commitSession],
+    [session, isManual, commitSession],
   );
 
   const cycleSetType = useCallback(
@@ -503,12 +535,99 @@ export function useLiveWorkoutController(params: LiveWorkoutLaunchParams) {
     [session, commitSession],
   );
 
+  const openFinishSheet = useCallback(() => {
+    if (!isManual && !durationEdited) {
+      setDurationMinutesText(String(elapsedMinutes));
+    }
+    setTimingError(null);
+    setFinishSheetOpen(true);
+  }, [isManual, durationEdited, elapsedMinutes]);
+
+  const handleChangeSessionDate = useCallback((nextDate: string) => {
+    setSessionDate(nextDate);
+    setTimingError(null);
+  }, []);
+
+  const handleChangeDurationMinutes = useCallback((nextMinutes: string) => {
+    setDurationMinutesText(nextMinutes);
+    setDurationEdited(true);
+    setTimingError(null);
+  }, []);
+
+  const loadRoutineDay = useCallback(
+    async (routineId: string, routineDayId: string) => {
+      if (!session) {
+        return;
+      }
+      const routine = await getRoutineByIdLocal(routineId);
+      const day = routine?.days.find((d) => d.id === routineDayId);
+      if (!day) {
+        return;
+      }
+
+      const perf = await getLastPerformanceMapLocal(
+        userId,
+        day.exercises.map((item) => item.exerciseId),
+      );
+      setLastPerfMap((prev) => {
+        const next = new Map(prev);
+        for (const [key, value] of perf.entries()) {
+          next.set(key, value);
+        }
+        return next;
+      });
+
+      const exercises = day.exercises.map((item, idx) => {
+        const last = perf.get(item.exerciseId);
+        return {
+          id: generateUuidV7(),
+          exerciseId: item.exerciseId,
+          orderIndex: idx,
+          restSeconds: item.restSeconds,
+          notes: item.notes,
+          sets: Array.from({ length: Math.max(1, item.targetSets) }).map((_, setIdx) => {
+            const refSet = last?.sets[setIdx] ?? last?.sets[last.sets.length - 1];
+            return {
+              id: generateUuidV7(),
+              setNumber: setIdx + 1,
+              setType: 'EFECTIVA' as SetType,
+              weightKg: refSet ? refSet.weightKg : 0,
+              reps: refSet ? refSet.reps : item.targetRepsMin,
+              completed: isManual,
+              completedAt: isManual ? new Date().toISOString() : null,
+            };
+          }),
+        };
+      });
+
+      commitSession({
+        ...session,
+        title: day.name,
+        routineId,
+        routineDayId,
+        exercises,
+      });
+    },
+    [session, userId, isManual, commitSession],
+  );
+
   const confirmFinish = useCallback(async () => {
     if (!session) {
       return;
     }
     if (session.exercises.length === 0) {
       Alert.alert('Sin ejercicios', 'Agregá al menos un ejercicio antes de finalizar.');
+      return;
+    }
+
+    const durationSource =
+      durationMinutesText.trim() !== '' ? durationMinutesText : String(elapsedMinutes);
+    const resolvedTiming = resolveWorkoutTiming({
+      dateKey: sessionDate,
+      durationMinutesText: durationSource,
+    });
+    if ('error' in resolvedTiming) {
+      setTimingError(resolvedTiming.error);
       return;
     }
 
@@ -519,6 +638,8 @@ export function useLiveWorkoutController(params: LiveWorkoutLaunchParams) {
         rpe,
         notes: notes.trim() ? notes.trim() : null,
         bodyWeightKgSnapshot: currentBodyWeightKg ?? session.bodyWeightKgSnapshot,
+        startedAt: resolvedTiming.result.startedAt,
+        finishedAt: resolvedTiming.result.finishedAt,
       });
 
       setFinishSheetOpen(false);
@@ -534,7 +655,16 @@ export function useLiveWorkoutController(params: LiveWorkoutLaunchParams) {
     } finally {
       setFinishing(false);
     }
-  }, [session, rpe, notes, currentBodyWeightKg, router]);
+  }, [
+    session,
+    durationMinutesText,
+    elapsedMinutes,
+    sessionDate,
+    rpe,
+    notes,
+    currentBodyWeightKg,
+    router,
+  ]);
 
   const confirmDiscard = useCallback(() => {
     if (!session) {
@@ -571,12 +701,17 @@ export function useLiveWorkoutController(params: LiveWorkoutLaunchParams) {
 
   return {
     loading,
+    isManual,
     session,
+    activeRoutine,
     weightUnit,
     exerciseById,
     lastPerfMap,
     elapsedDisplay: formatClock(elapsedSeconds),
-    durationMinutesDisplay: Math.max(1, Math.round(elapsedSeconds / 60)),
+    durationMinutesDisplay: effectiveDurationMinutes,
+    sessionDate,
+    durationMinutesText,
+    timingError,
     restSecondsRemaining,
     restDisplay: formatClock(restSecondsRemaining),
     liveStats,
@@ -590,7 +725,11 @@ export function useLiveWorkoutController(params: LiveWorkoutLaunchParams) {
     goBack: () => router.back(),
     setPickerMode,
     setPickerSearch,
+    openFinishSheet,
     setFinishSheetOpen,
+    setSessionDate: handleChangeSessionDate,
+    setDurationMinutesText: handleChangeDurationMinutes,
+    loadRoutineDay,
     setRpe,
     setNotes,
     displayWeightValue,

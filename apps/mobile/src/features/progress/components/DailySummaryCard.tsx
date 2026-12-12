@@ -18,6 +18,8 @@ export function DailySummaryCard() {
         <Card>
           <CaloriesBreakdownBar
             totalKcal={todayReport.totalCaloriesKcal}
+            basalKcal={todayReport.totalBasalCaloriesKcal}
+            basalDetail="TMB diario"
             workoutKcal={todayReport.workoutCaloriesKcal}
             cardioKcal={todayReport.cardioCaloriesKcal}
             stepKcal={todayReport.stepCaloriesKcal}

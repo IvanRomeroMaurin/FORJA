@@ -25,7 +25,9 @@ export interface ReportStepLogItem {
 
 export interface PeriodDailyPoint {
   dateKey: string;
+  basalCaloriesKcal: number;
   totalCaloriesKcal: number;
+  totalExpenditureKcal: number;
   workoutCaloriesKcal: number;
   cardioCaloriesKcal: number;
   stepCaloriesKcal: number;
@@ -42,8 +44,12 @@ export interface PeriodReportSummary {
   toKey: string;
   totalDays: number;
   elapsedDays: number;
+  basalDailyKcal: number;
+  totalBasalCaloriesKcal: number;
   totalCaloriesKcal: number;
+  totalExpenditureKcal: number;
   avgDailyCaloriesKcal: number;
+  avgDailyExpenditureKcal: number;
   workoutCaloriesKcal: number;
   cardioCaloriesKcal: number;
   stepCaloriesKcal: number;
@@ -64,7 +70,9 @@ export interface MonthlyWeekBucket {
   label: string;
   fromKey: string;
   toKey: string;
+  basalCaloriesKcal: number;
   totalCaloriesKcal: number;
+  totalExpenditureKcal: number;
   activeMinutes: number;
   steps: number;
 }
@@ -114,18 +122,27 @@ export function summarizePeriodReport(
     cardio: readonly ReportCardioItem[];
     stepLogs: readonly ReportStepLogItem[];
     activeDays?: ReadonlySet<string>;
+    basalDailyKcal?: number | null;
   },
   referenceTodayKey?: string,
 ): PeriodReportSummary {
   const safeEnd = toKey < fromKey ? fromKey : toKey;
   const totalDays = Math.max(1, Math.round((toUtcMs(safeEnd) - toUtcMs(fromKey)) / MS_PER_DAY) + 1);
+  const basalDailyKcal =
+    data.basalDailyKcal !== undefined &&
+    data.basalDailyKcal !== null &&
+    Number.isFinite(data.basalDailyKcal)
+      ? Math.max(0, Math.round(data.basalDailyKcal))
+      : 0;
 
   const byDate = new Map<string, PeriodDailyPoint>();
   for (let i = 0; i < totalDays; i += 1) {
     const dateKey = addDaysToDateKey(fromKey, i);
     byDate.set(dateKey, {
       dateKey,
+      basalCaloriesKcal: 0,
       totalCaloriesKcal: 0,
+      totalExpenditureKcal: 0,
       workoutCaloriesKcal: 0,
       cardioCaloriesKcal: 0,
       stepCaloriesKcal: 0,
@@ -194,11 +211,16 @@ export function summarizePeriodReport(
 
   const dailyPoints: PeriodDailyPoint[] = [];
   let activeDays = 0;
+  let totalBasalCaloriesKcal = 0;
 
   for (const bucket of byDate.values()) {
+    const isFuture = referenceTodayKey !== undefined && bucket.dateKey > referenceTodayKey;
+    bucket.basalCaloriesKcal = isFuture ? 0 : basalDailyKcal;
     bucket.cardioMinutes = Math.round((cardioSecondsByDate.get(bucket.dateKey) ?? 0) / 60);
     bucket.totalCaloriesKcal =
       bucket.workoutCaloriesKcal + bucket.cardioCaloriesKcal + bucket.stepCaloriesKcal;
+    bucket.totalExpenditureKcal = bucket.basalCaloriesKcal + bucket.totalCaloriesKcal;
+    totalBasalCaloriesKcal += bucket.basalCaloriesKcal;
     dailyPoints.push(bucket);
 
     const isActive = data.activeDays
@@ -210,6 +232,7 @@ export function summarizePeriodReport(
   }
 
   const totalCaloriesKcal = workoutCaloriesKcal + cardioCaloriesKcal + stepCaloriesKcal;
+  const totalExpenditureKcal = totalBasalCaloriesKcal + totalCaloriesKcal;
   const cardioMinutes = Math.round(cardioSeconds / 60);
 
   let elapsedDays = totalDays;
@@ -225,8 +248,12 @@ export function summarizePeriodReport(
     toKey: safeEnd,
     totalDays,
     elapsedDays,
+    basalDailyKcal,
+    totalBasalCaloriesKcal,
     totalCaloriesKcal,
+    totalExpenditureKcal,
     avgDailyCaloriesKcal: Math.round(totalCaloriesKcal / elapsedDays),
+    avgDailyExpenditureKcal: Math.round(totalExpenditureKcal / elapsedDays),
     workoutCaloriesKcal,
     cardioCaloriesKcal,
     stepCaloriesKcal,
@@ -256,7 +283,9 @@ export function groupDailyPointsByWeek(
       label: `S${buckets.length + 1}`,
       fromKey: slice[0]!.dateKey,
       toKey: slice[slice.length - 1]!.dateKey,
+      basalCaloriesKcal: slice.reduce((sum, d) => sum + d.basalCaloriesKcal, 0),
       totalCaloriesKcal: slice.reduce((sum, d) => sum + d.totalCaloriesKcal, 0),
+      totalExpenditureKcal: slice.reduce((sum, d) => sum + d.totalExpenditureKcal, 0),
       activeMinutes: slice.reduce((sum, d) => sum + d.workoutMinutes + d.cardioMinutes, 0),
       steps: slice.reduce((sum, d) => sum + d.steps, 0),
     });

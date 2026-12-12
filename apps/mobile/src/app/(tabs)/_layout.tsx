@@ -69,6 +69,13 @@ export default function MainTabsLayout() {
             onPress: () => router.push('/workout/live'),
           },
           {
+            key: 'gym-manual',
+            title: 'Cargar entrenamiento',
+            subtitle: 'Registrar una sesión de gym que ya hiciste',
+            icon: <PencilLine size={22} color={UI_COLORS.accent} strokeWidth={2} />,
+            onPress: () => router.push({ pathname: '/workout/live', params: { mode: 'manual' } }),
+          },
+          {
             key: 'cardio',
             title: 'Cardio en vivo',
             subtitle: 'Cronómetro, GPS e intervalos',

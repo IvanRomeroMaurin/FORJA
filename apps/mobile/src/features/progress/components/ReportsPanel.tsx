@@ -68,17 +68,26 @@ export function ReportsPanel() {
 
       <Card>
         <Text className="pb-2 text-[13px] font-semibold text-ink-muted">
-          Gasto calórico estimado
+          {report.basalDailyKcal > 0 ? 'Gasto calórico total' : 'Gasto calórico estimado'}
         </Text>
         <CaloriesBreakdownBar
           totalKcal={report.totalCaloriesKcal}
+          basalKcal={report.totalBasalCaloriesKcal}
+          basalDetail={
+            c.period === 'daily'
+              ? 'TMB diario'
+              : `${report.basalDailyKcal.toLocaleString('es-AR')} kcal/día`
+          }
           workoutKcal={report.workoutCaloriesKcal}
           cardioKcal={report.cardioCaloriesKcal}
           stepKcal={report.stepCaloriesKcal}
           subtitle={
             c.period === 'daily'
               ? `${report.activeMinutes} min activos`
-              : `Prom. ${report.avgDailyCaloriesKcal.toLocaleString('es-AR')} kcal/día`
+              : `Prom. ${(report.basalDailyKcal > 0
+                  ? report.avgDailyExpenditureKcal
+                  : report.avgDailyCaloriesKcal
+                ).toLocaleString('es-AR')} kcal/día`
           }
           workoutDetail={`${report.workoutSessions} ${report.workoutSessions === 1 ? 'sesión' : 'sesiones'}`}
           cardioDetail={`${report.cardioSessions} ${report.cardioSessions === 1 ? 'sesión' : 'sesiones'}`}
@@ -211,25 +220,38 @@ export function ReportsPanel() {
 
           <View className="pt-2">
             <SectionHeader title="Detalle por día" />
-            {c.activeDaysBreakdown.length === 0 ? (
+            {c.dailyBreakdown.length === 0 ? (
               <Text className="px-5 pt-2 text-[14px] text-ink-muted">
-                Sin actividad registrada en este período.
+                Sin días transcurridos en este período.
               </Text>
             ) : (
-              c.activeDaysBreakdown.map((day) => (
-                <ListRow
-                  key={day.dateKey}
-                  title={shortDate(day.dateKey)}
-                  subtitle={`${day.steps.toLocaleString('es-AR')} pasos${
-                    day.sessionsCount > 0
-                      ? ` · ${day.sessionsCount} ${day.sessionsCount === 1 ? 'entreno' : 'entrenos'}`
-                      : ''
-                  }`}
-                  rightText={`${day.totalCaloriesKcal.toLocaleString('es-AR')} kcal`}
-                  showChevron
-                  onPress={() => c.jumpToDay(day.dateKey)}
-                />
-              ))
+              c.dailyBreakdown.map((day) => {
+                const displayKcal =
+                  day.basalCaloriesKcal > 0 ? day.totalExpenditureKcal : day.totalCaloriesKcal;
+                const activityParts: string[] = [];
+                if (day.basalCaloriesKcal > 0) {
+                  activityParts.push(
+                    `Basal ${day.basalCaloriesKcal.toLocaleString('es-AR')} + Ej. ${day.totalCaloriesKcal.toLocaleString('es-AR')}`,
+                  );
+                } else {
+                  activityParts.push(`${day.steps.toLocaleString('es-AR')} pasos`);
+                }
+                if (day.sessionsCount > 0) {
+                  activityParts.push(
+                    `${day.sessionsCount} ${day.sessionsCount === 1 ? 'entreno' : 'entrenos'}`,
+                  );
+                }
+                return (
+                  <ListRow
+                    key={day.dateKey}
+                    title={shortDate(day.dateKey)}
+                    subtitle={activityParts.join(' · ')}
+                    rightText={`${displayKcal.toLocaleString('es-AR')} kcal`}
+                    showChevron
+                    onPress={() => c.jumpToDay(day.dateKey)}
+                  />
+                );
+              })
             )}
           </View>
         </>
